@@ -1,9 +1,35 @@
 server:
   port: 8080
 
+springdoc:
+  swagger-ui:
+    urls:
+    - name: account-service
+      url: /api/accounts/v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
 spring:
   application:
     name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+      - id: account-service
+        uri: lb://account-service
+        predicates:
+        - Path=/api/accounts/**
   # datasource:
   #   url: jdbc:postgresql://localhost:5432/mydb
   #   username: ${DB_USER:admin} # Uses environment variable or defaults to 'admin'

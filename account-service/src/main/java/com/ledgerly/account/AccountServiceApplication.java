@@ -1,4 +1,4 @@
-package com.ledgerly.accountservice;
+package com.ledgerly.account;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
