@@ -1,0 +1,19 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: account-services
+  # datasource:
+  #   url: jdbc:postgresql://localhost:5432/mydb
+  #   username: ${DB_USER:admin} # Uses environment variable or defaults to 'admin'
+  #   password: ${DB_PASS:secret}
+  # jpa:
+  #   hibernate:
+  #     ddl-auto: update
+  #   show-sql: true
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG
