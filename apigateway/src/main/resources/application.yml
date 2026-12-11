@@ -1,11 +1,27 @@
 server:
   port: 8080
 
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: account-service
+          uri: ${ACCOUNT_SERVICE_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/accounts/**
+        - id: account-service-docs
+          uri: ${ACCOUNT_SERVICE_URI:http://localhost:8081}
+          predicates:
+            - Path=/v3/api-docs/account-service
+          filters:
+            - RewritePath=/v3/api-docs/account-service, /v3/api-docs
+
 springdoc:
   swagger-ui:
     urls:
-    - name: account-service
-      url: /api/accounts/v3/api-docs
+      - name: account-service
+        url: /v3/api-docs/account-service
+
 
 eureka:
   client:
@@ -16,20 +32,6 @@ management:
     web:
       exposure:
         include: health,info,metrics,prometheus
-spring:
-  application:
-    name: api-gateway
-  cloud:
-    gateway:
-      discovery:
-        locator:
-          enabled: true
-          lower-case-service-id: true
-      routes:
-      - id: account-service
-        uri: lb://account-service
-        predicates:
-        - Path=/api/accounts/**
   # datasource:
   #   url: jdbc:postgresql://localhost:5432/mydb
   #   username: ${DB_USER:admin} # Uses environment variable or defaults to 'admin'
