@@ -1,5 +1,9 @@
 #ide
 .vscode
+.settings
+.classpath
+.factorypath
+.project
 
 /target
 # Compiled class file

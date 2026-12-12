@@ -1,0 +1,38 @@
+server:
+  port: 8083
+
+ledgerly:
+  account-service:
+    url: http://localhost:8082
+
+eureka:
+  client:
+    enabled: false
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+spring:
+  application:
+    name: transaction-service
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ledgerly_transactions
+    username: ledgerly
+    password: ledgerly_password
+  # datasource:
+  #   url: jdbc:postgresql://localhost:5432/mydb
+  #   username: ${DB_USER:admin} # Uses environment variable or defaults to 'admin'
+  #   password: ${DB_PASS:secret}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG
