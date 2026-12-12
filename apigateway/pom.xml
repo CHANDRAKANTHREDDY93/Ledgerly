@@ -9,7 +9,7 @@
 		<relativePath />
 	</parent>
 	<groupId>com.ledgerly</groupId>
-	<artifactId>apigateway</artifactId>
+	<artifactId>api-gateway</artifactId>
 	<version>0.1.0</version>
 
 	<properties>

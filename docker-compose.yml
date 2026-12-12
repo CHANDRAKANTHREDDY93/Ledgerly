@@ -82,11 +82,11 @@ services:
     networks:
       - ledgerly-net
 
-  apigateway:
+  api-gateway:
     build:
-      context: ./apigateway
+      context: ./api-gateway
       dockerfile: Dockerfile
-    container_name: ledgerly-apigateway
+    container_name: ledgerly-api-gateway
     ports:
       - "8080:8080"
     environment:
