@@ -1,8 +1,9 @@
 server:
-  port: 8081
+  port: 8082
 
 eureka:
   client:
+    enabled: false
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
 management:
@@ -13,15 +14,19 @@ management:
 
 spring:
   application:
-    name: account-services
+    name: account-service
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ledgerly_accounts
+    username: ledgerly
+    password: ledgerly_password
   # datasource:
   #   url: jdbc:postgresql://localhost:5432/mydb
   #   username: ${DB_USER:admin} # Uses environment variable or defaults to 'admin'
   #   password: ${DB_PASS:secret}
-  # jpa:
-  #   hibernate:
-  #     ddl-auto: update
-  #   show-sql: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
 
 logging:
   level:
