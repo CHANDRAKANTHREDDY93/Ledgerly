@@ -25,7 +25,7 @@ public class Security {
 				.sessionManagement(s -> s.sessionCreationPolicy(STATELESS))
 				.authorizeHttpRequests(
 						a -> a.requestMatchers(
-								"/api/auth/**", "actuator/health", "/swagger-ui/**", "/v3/api-docs/**"
+								"/api/auth/**", "/actuator/health", "/swagger-ui/**", "/v3/api-docs/**"
 						).permitAll().anyRequest().authenticated()
 				).build();
 	}

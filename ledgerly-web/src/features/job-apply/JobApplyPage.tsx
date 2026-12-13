@@ -1,0 +1,125 @@
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Briefcase, Send, CalendarCheck, XCircle, Plus } from 'lucide-react'
+import api from '../../api/client'
+import KpiCard from '../dashboard/KpiCard';
+
+interface JobApp {
+  id: number; company: string; title: string
+  url?: string; source?: string; status: string; appliedAt?: string
+}
+const statusColor: Record<string, string> = {
+  SAVED: 'bg-slate-100 text-slate-600',
+  APPLIED: 'bg-blue-100 text-blue-700',
+  INTERVIEW: 'bg-amber-100 text-amber-700',
+  REJECTED: 'bg-red-100 text-red-700',
+  OFFER: 'bg-green-100 text-green-700',
+}
+
+export default function JobApplyPage() {
+  const queryClient = useQueryClient()
+  const [showForm, setShowForm] = useState(false)
+  const [company, setCompany] = useState('')
+  const [title, setTitle] = useState('')
+  const [url, setUrl] = useState('')
+
+  const apps = useQuery({
+    queryKey: ['job-applications'],
+    queryFn: async () =>
+      (await api.get<JobApp[]>('/api/jobs/applications')).data,
+  })
+  const create = useMutation({
+    mutationFn: () => api.post('/api/jobs/applications',
+      { company, title, url, source: 'manual', status: 'APPLIED' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['job-applications'] })
+      setShowForm(false); setCompany(''); setTitle(''); setUrl('')
+    },
+  })
+  const setStatus = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string }) =>
+      api.patch(`/api/jobs/applications/${id}/status`, { status }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['job-applications'] }),
+  })
+
+  const count = (s: string) => apps.data?.filter(a => a.status === s).length ?? 0
+  const input = `w-full rounded-xl border border-[var(--border)] bg-[var(--card)]
+    px-4 py-3 text-[color:var(--text)] outline-none focus:border-blue-600`
+
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-[28px] font-bold text-[color:var(--text)]">Job Auto-Apply</h1>
+          <p className="mt-1 text-[color:var(--muted)]">
+            Track applications. Auto-apply engine coming soon.</p>
+        </div>
+        <button onClick={() => setShowForm(!showForm)}
+          className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3
+            font-semibold text-white hover:bg-blue-700">
+          <Plus size={18} />Add application</button>
+      </div>
+
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard icon={Briefcase} label="Saved" value={String(count('SAVED'))} />
+        <KpiCard icon={Send} label="Applied" value={String(count('APPLIED'))} />
+        <KpiCard icon={CalendarCheck} label="Interviews" value={String(count('INTERVIEW'))} />
+        <KpiCard icon={XCircle} label="Rejected" value={String(count('REJECTED'))} />
+      </div>
+
+      {showForm && (
+        <form onSubmit={e => { e.preventDefault(); create.mutate() }}
+          className="mt-6 grid gap-4 rounded-2xl border border-[var(--border)]
+            bg-[var(--card)] p-6 sm:grid-cols-4">
+          <input className={input} placeholder="Company" value={company}
+            onChange={e => setCompany(e.target.value)} required />
+          <input className={input} placeholder="Job title" value={title}
+            onChange={e => setTitle(e.target.value)} required />
+          <input className={input} placeholder="Posting URL" value={url}
+            onChange={e => setUrl(e.target.value)} />
+          <button className="rounded-xl bg-blue-600 font-semibold text-white
+            hover:bg-blue-700">Save</button>
+        </form>
+      )}
+
+      <section className="mt-8 overflow-hidden rounded-2xl border
+        border-[var(--border)] bg-[var(--card)]">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[var(--border)] text-[color:var(--muted)]">
+            <th className="px-6 py-4 font-semibold">Company</th>
+            <th className="px-6 py-4 font-semibold">Title</th>
+            <th className="px-6 py-4 font-semibold">Status</th>
+            <th className="px-6 py-4 font-semibold">Applied</th>
+          </tr></thead>
+          <tbody>
+            {apps.data?.map(a => (
+              <tr key={a.id} className="border-b border-[var(--border)] last:border-0">
+                <td className="px-6 py-4 font-medium text-[color:var(--text)]">
+                  {a.url
+                    ? <a href={a.url} target="_blank" rel="noreferrer"
+                        className="hover:text-blue-600">{a.company}</a>
+                    : a.company}</td>
+                <td className="px-6 py-4 text-[color:var(--muted)]">{a.title}</td>
+                <td className="px-6 py-4">
+                  <select value={a.status}
+                    onChange={e => setStatus.mutate({ id: a.id, status: e.target.value })}
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold
+                      ${statusColor[a.status] ?? statusColor.SAVED}`}>
+                    {Object.keys(statusColor).map(s =>
+                      <option key={s}>{s}</option>)}
+                  </select></td>
+                <td className="px-6 py-4 text-[color:var(--muted)]">
+                  {a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}</td>
+              </tr>
+            ))}
+            {apps.data?.length === 0 && (
+              <tr><td colSpan={4} className="px-6 py-10 text-center
+                text-[color:var(--muted)]">No applications yet.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  )
+}

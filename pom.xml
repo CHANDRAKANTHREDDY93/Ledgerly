@@ -30,6 +30,7 @@
         <module>account-service</module>
         <module>transaction-service</module>
          <module>auth-service</module>
+         <module>discovery-server</module>
     </modules>
 
     <!-- 4. Spring Cloud version for all children -->

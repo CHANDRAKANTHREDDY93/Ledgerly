@@ -9,7 +9,7 @@
 		<relativePath />
 	</parent>
 	<groupId>com.ledgerly</groupId>
-	<artifactId>api-gateway</artifactId>
+	<artifactId>discovery-server</artifactId>
 	<version>0.1.0</version>
 
 	<properties>
@@ -24,11 +24,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
-			<artifactId>spring-cloud-starter-gateway</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.cloud</groupId>
-			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+			<artifactId>spring-cloud-starter-netflix-eureka-server</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

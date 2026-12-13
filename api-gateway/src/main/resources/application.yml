@@ -2,11 +2,21 @@ server:
   port: 8080
 
 spring:
+  application:
+    name: api-gateway
   cloud:
     gateway:
       routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates: 
+            - Path=/api/auth/**
+        - id: transaction-service
+          uri: lb://transaction-service
+          predicates:
+          - Path=/api/transactions/** 
         - id: account-service
-          uri: ${ACCOUNT_SERVICE_URI:http://localhost:8081}
+          uri: lb://account-service
           predicates:
             - Path=/api/accounts/**
         - id: account-service-docs
@@ -15,18 +25,27 @@ spring:
             - Path=/v3/api-docs/account-service
           filters:
             - RewritePath=/v3/api-docs/account-service, /v3/api-docs
-
+      globalcors:
+        cors-configurations:
+          '[/**]': 
+            allowed-origin-patterns: "http://localhost:5173"
+            allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+            allowed-headers: [Authorization, Content-Type, Idempotency-Key]
+            allow-credentials: true
+            max-age: 360
 springdoc:
   swagger-ui:
     urls:
       - name: account-service
         url: /v3/api-docs/account-service
 
-
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+ledgerly:
+  jwt:
+    secret: ${JWT_SECRET:ledgerly-dev-secret-key-min-32-chars-long}
 management:
   endpoints:
     web:

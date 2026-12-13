@@ -55,6 +55,6 @@ public class AuthService {
 	}
 	
 	private AuthResponse respond(User user) {
-		return new AuthResponse(jwtService.accessToken(user), jwtService.refreshToken(user), user.getId(), user.getEmail());
+		return new AuthResponse(jwtService.accessToken(user), jwtService.refreshToken(user), user.getId(), user.getEmail(), user.getFullName());
 	}
 }
