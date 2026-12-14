@@ -6,11 +6,13 @@ ledgerly:
     secret: ${JWT_SECRET:ledgerly-dev-secret-key-min-32-chars-long}
     access-minutes: 15
     refresh-days: 7
+
 eureka:
   client:
     enabled: true
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  
 management:
   endpoints:
     web:
@@ -24,10 +26,16 @@ spring:
     url: jdbc:postgresql://localhost:5433/ledgerly_auth
     username: ledgerly
     password: ledgerly_password
-  # datasource:
-  #   url: jdbc:postgresql://localhost:5432/mydb
-  #   username: ${DB_USER:admin} # Uses environment variable or defaults to 'admin'
-  #   password: ${DB_PASS:secret}
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid, profile, email
+
   jpa:
     hibernate:
       ddl-auto: validate

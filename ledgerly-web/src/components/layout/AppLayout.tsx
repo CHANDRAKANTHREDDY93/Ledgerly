@@ -4,6 +4,7 @@ import { LayoutDashboard, Wallet, ArrowLeftRight, Send, Briefcase, LogOut } from
 import Logo from '../ui/Logo'
 import ThemeToggle from '../ui/ThemeToggle'
 import { useAuthStore } from '../../store/authStore'
+import { useIdleLogout } from '../../hooks/useIdleLogout'
 
 const nav = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -11,12 +12,13 @@ const nav = [
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/transfers', label: 'Transfer', icon: Send },
   { to: '/job-apply', label: 'Job Auto-Apply', icon: Briefcase },
-]
+];
 
 export default function AppLayout() {
   const { user, logout } = useAuthStore();
-  console.log({user});
   const navigate = useNavigate();
+  useIdleLogout(15);
+
   return (
     <div className="grid min-h-screen lg:grid-cols-[260px_1fr]">
       <aside className="hidden flex-col bg-[#0f172a] px-5 py-7 lg:flex">
@@ -51,5 +53,5 @@ export default function AppLayout() {
         <main className="flex-1 p-8"><Outlet /></main>
       </div>
     </div>
-  )
+  );
 }

@@ -1,0 +1,197 @@
+# Ledgerly production compose — single server, Docker bridge network
+# Only gateway (8080) and frontend (80) exposed. Everything else internal.
+# Memory-capped for Lightsail 4GB ($24): JVM heaps 192-256m, Kafka 512m. Swap is safety net.
+# Secrets in .env (never commit): DB_PASSWORD, JWT_SECRET
+# TODAY (Dec 14): ledger-service + ai-service are profile-gated ('later') - they don't exist yet.
+# Enable after building them: docker-compose -f docker-compose.prod.yml --profile later up -d --build
+# FRONTEND: VITE_API_URL is baked at build time. Set it in .env to the SERVER address
+# (e.g. VITE_API_URL=http://YOUR_SERVER_IP:8080) BEFORE building - localhost means the
+# recruiter's own laptop, not your server, and every API call will fail for them.
+# ENTERPRISE MOVE: if this file moves to deploy/docker/, build contexts become
+# ../../services/<name>, frontend ../../ledgerly-web, init-db.sql stays ./init-db.sql
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ledgerly-postgres
+    environment:
+      POSTGRES_USER: ledgerly
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ledgerly_auth
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    networks: [ledgerly-net]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerly"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: ledgerly-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_HEAP_OPTS: "-Xmx512m -Xms256m"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  discovery-server:
+    build: ./discovery-server
+    container_name: ledgerly-discovery
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx192m -Xms64m
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    container_name: ledgerly-gateway
+    ports: ["8080:8080"]
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx192m -Xms64m
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on: [discovery-server]
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  auth-service:
+    build: ./auth-service
+    container_name: ledgerly-auth
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_auth
+      SPRING_DATASOURCE_USERNAME: ledgerly
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  account-service:
+    build: ./account-service
+    container_name: ledgerly-account
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_accounts
+      SPRING_DATASOURCE_USERNAME: ledgerly
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  transaction-service:
+    build: ./transaction-service
+    container_name: ledgerly-transaction
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_transactions
+      SPRING_DATASOURCE_USERNAME: ledgerly
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      LEDGERLY_ACCOUNT_SERVICE_URL: http://account-service:8082
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+      kafka: { condition: service_started }
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  ledger-service:  # builds Tue Dec 15 - gated until folder+Dockerfile exist
+    profiles: ["later"]
+    build: ./ledger-service
+    container_name: ledgerly-ledger
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_ledger
+      SPRING_DATASOURCE_USERNAME: ledgerly
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+      kafka: { condition: service_started }
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  notification-service:
+    build: ./notification-service
+    container_name: ledgerly-notification
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx192m -Xms64m
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on: [discovery-server, kafka]
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  job-apply-service:
+    build: ./job-apply-service
+    container_name: ledgerly-jobs
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_jobs
+      SPRING_DATASOURCE_USERNAME: ledgerly
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  ai-service:  # builds Dec 18-19 - gated until folder+Dockerfile exist
+    profiles: ["later"]
+    build: ./ai-service
+    container_name: ledgerly-ai
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_ai
+      SPRING_DATASOURCE_USERNAME: ledgerly
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./ledgerly-web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    container_name: ledgerly-web
+    ports: ["80:80"]
+    depends_on: [gateway]
+    networks: [ledgerly-net]
+    restart: unless-stopped
+
+networks:
+  ledgerly-net:
+    driver: bridge
+    name: ledgerly-net
+
+volumes:
+  postgres_data:
