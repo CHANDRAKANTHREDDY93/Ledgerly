@@ -1,0 +1,6 @@
+.git
+**/target
+ledgerly-web/node_modules
+ledgerly-web/dist
+*.pem
+.env
