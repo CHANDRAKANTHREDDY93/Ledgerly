@@ -3,6 +3,8 @@ package com.ledgerly.transaction.repository;
 import com.ledgerly.transaction.model.Transfer;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
@@ -34,5 +36,22 @@ public interface TransactionRepository extends JpaRepository<Transfer, Long> {
             @Param("search") String search,
             Pageable pageable
         );
-
+    
+    @Query("""
+        SELECT COALESCE(SUM(t.amount), 0) FROM Transfer t
+        WHERE t.userId = :userId AND t.status = 'COMPLETED'
+        AND t.createdAt >= :start AND t.createdAt < :end
+        """)
+        BigDecimal sumAmount(@Param("userId") Long userId,
+                     @Param("start") LocalDateTime start,
+                     @Param("end") LocalDateTime end);
+    
+    @Query("""
+        SELECT COUNT(t) FROM Transfer t
+        WHERE t.userId = :userId AND t.status = 'COMPLETED'
+          AND t.createdAt >= :start AND t.createdAt < :end
+        """)
+        long countTransfers(@Param("userId") Long userId,
+                    @Param("start") LocalDateTime start,
+                    @Param("end") LocalDateTime end);
 }

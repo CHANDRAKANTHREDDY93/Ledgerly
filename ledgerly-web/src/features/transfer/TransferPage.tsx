@@ -18,7 +18,7 @@ export default function TransferPage() {
   const accounts = useQuery({
     queryKey: ['accounts'],
     queryFn: async () => (await api.get<Account[]>('/api/accounts')).data,
-  })
+  });
 
   const transfer = useMutation({
     mutationFn: () => api.post('/api/transactions/transfer',
@@ -26,18 +26,18 @@ export default function TransferPage() {
         amount: Number(amount), memo },
       { headers: { 'Idempotency-Key': crypto.randomUUID() } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
-      queryClient.invalidateQueries({ queryKey: ['records'] })
-      queryClient.invalidateQueries({ queryKey: ['summary'] })
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['records'] });
+      queryClient.invalidateQueries({ queryKey: ['summary'] });
       setDone(true); setAmount(''); setMemo('')
     },
-  })
+  });
 
   const input = `w-full rounded-xl border border-[var(--border)] bg-[var(--card)]
     px-4 py-3 text-[color:var(--text)] outline-none focus:border-blue-600`
   const label = 'mb-2 block text-sm font-semibold text-[color:var(--text)]'
   const options = accounts.data?.map(a => (
-    <option key={a.id} value={a.id}>{a.name} — {money(Number(a.balance))}</option>))
+    <option key={a.id} value={a.id}>{a.name} — {money(Number(a.balance))}</option>));
 
   return (
     <div className="mx-auto max-w-[640px]">
@@ -82,5 +82,5 @@ export default function TransferPage() {
           <p className="text-sm text-red-600">From and To must differ.</p>}
       </form>
     </div>
-  )
+  );
 }

@@ -1,20 +1,23 @@
 package com.ledgerly.transaction.controller;
 
 import com.ledgerly.transaction.dto.TransferResponse;
+import com.ledgerly.transaction.dto.MonthlySummary;
 import com.ledgerly.transaction.dto.RecordResponse;
 import com.ledgerly.transaction.model.Transfer;
-import com.ledgerly.transaction.model.TransactionStatus;
 import com.ledgerly.transaction.dto.TransferRequest;
 import com.ledgerly.transaction.repository.TransactionRepository;
 import com.ledgerly.transaction.service.TransferService;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.web.PageableDefault;
-import java.util.List;
 import org.springframework.data.domain.Sort;
 
 import org.springframework.http.HttpStatus;
@@ -45,6 +48,18 @@ public class TransactionController {
     							.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction Not Found"));
     			
     	return TransferResponse.from(transferResp);
+    }
+
+    @GetMapping("/summary")
+    public MonthlySummary summary(@RequestHeader("X-User-Id") Long userId,
+                                @RequestParam String month) {
+        YearMonth ym = YearMonth.parse(month);            // "2026-12"
+        LocalDateTime start = ym.atDay(1).atStartOfDay();
+        LocalDateTime end = ym.plusMonths(1).atDay(1).atStartOfDay();
+        BigDecimal total = repo.sumAmount(userId, start, end);
+        long count = repo.countTransfers(userId, start, end);
+        // internal transfers: in == out until external income/expense exists
+        return new MonthlySummary(ym.toString(), total, total, count);
     }
 
     @GetMapping

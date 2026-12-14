@@ -9,7 +9,7 @@ const nav = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/accounts', label: 'Accounts', icon: Wallet },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { to: '/transfer', label: 'Transfer', icon: Send },
+  { to: '/transfers', label: 'Transfer', icon: Send },
   { to: '/job-apply', label: 'Job Auto-Apply', icon: Briefcase },
 ]
 
