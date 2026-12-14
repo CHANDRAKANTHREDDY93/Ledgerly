@@ -31,6 +31,8 @@
         <module>transaction-service</module>
          <module>auth-service</module>
          <module>discovery-server</module>
+         <module>notification-service</module>
+         <module>job-apply-service</module>
     </modules>
 
     <!-- 4. Spring Cloud version for all children -->

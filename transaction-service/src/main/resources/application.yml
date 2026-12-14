@@ -23,10 +23,15 @@ spring:
     url: jdbc:postgresql://localhost:5433/ledgerly_transactions
     username: ledgerly
     password: ledgerly_password
-  # datasource:
-  #   url: jdbc:postgresql://localhost:5432/mydb
-  #   username: ${DB_USER:admin} # Uses environment variable or defaults to 'admin'
-  #   password: ${DB_PASS:secret}
+  
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
   jpa:
     hibernate:
       ddl-auto: validate

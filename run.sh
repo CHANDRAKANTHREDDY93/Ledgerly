@@ -1,13 +1,11 @@
-#!/bin/bash
-# Ledgerly — start/stop everything from repo root
-# Usage: ./run.sh        start all
-#        ./run.sh stop   stop all
+#!/usr/bin/env bash
 set -u
 cd "$(dirname "$0")"
 mkdir -p logs
 
-SERVICES=(discovery-server auth-service account-service transaction-service api-gateway)
-PORTS=(8761 8081 8082 8083 8080)
+SERVICES=(discovery-server auth-service account-service transaction-service notification-service job-apply-service api-gateway)
+PORTS=(8761 8081 8082 8083 8085 8087 8080)
+DBS=(ledgerly_auth ledgerly_accounts ledgerly_transactions ledgerly_notifications ledgerly_jobs)
 
 stop_all() {
   echo "Stopping Ledgerly services..."
@@ -23,12 +21,27 @@ stop_all() {
 
 if [ "${1:-}" = "stop" ]; then stop_all; exit 0; fi
 
-echo "1/4 Colima + Postgres + Kafka..."
+echo "1/6 Colima + Postgres + Kafka..."
 colima status >/dev/null 2>&1 || colima start --cpu 4 --memory 8
 docker-compose up -d postgres kafka
-sleep 3
 
-echo "2/4 Java services..."
+# Wait until Postgres is accepting connections
+until docker exec ledgerly-postgres sh -c 'pg_isready -U "$POSTGRES_USER"' >/dev/null 2>&1; do
+  sleep 1
+done
+
+echo "  checking databases..."
+for db in "${DBS[@]}"; do
+  exists=$(docker exec ledgerly-postgres sh -c "psql -U \"\$POSTGRES_USER\" -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='$db'\"")
+  if [ "$exists" = "1" ]; then
+    echo "  $db already exists"
+  else
+    docker exec ledgerly-postgres sh -c "psql -U \"\$POSTGRES_USER\" -d postgres -c \"CREATE DATABASE $db;\"" >/dev/null
+    echo "  created $db"
+  fi
+done
+
+echo "2/6 Java services..."
 for i in "${!SERVICES[@]}"; do
   svc="${SERVICES[$i]}"; port="${PORTS[$i]}"
   if lsof -ti tcp:$port >/dev/null 2>&1; then
@@ -48,6 +61,6 @@ for i in "${!SERVICES[@]}"; do
   done
 done
 
-echo "3/4 Eureka check: http://localhost:8761"
-echo "4/4 React web (5173) — Ctrl+C stops web only; ./run.sh stop stops all"
+echo "3/6 Eureka check: http://localhost:8761"
+echo "6/6 React web (5173) — Ctrl+C stops web only; ./run.sh stop stops all"
 cd ledgerly-web && npm run dev

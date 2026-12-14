@@ -13,8 +13,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneOffset;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.web.PageableDefault;
@@ -53,12 +55,12 @@ public class TransactionController {
     @GetMapping("/summary")
     public MonthlySummary summary(@RequestHeader("X-User-Id") Long userId,
                                 @RequestParam String month) {
-        YearMonth ym = YearMonth.parse(month);            // "2026-12"
-        LocalDateTime start = ym.atDay(1).atStartOfDay();
-        LocalDateTime end = ym.plusMonths(1).atDay(1).atStartOfDay();
+        YearMonth ym = YearMonth.parse(month);
+        // internal transfers: in == out until external income/expense exists
+        Instant start = ym.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant end = ym.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         BigDecimal total = repo.sumAmount(userId, start, end);
         long count = repo.countTransfers(userId, start, end);
-        // internal transfers: in == out until external income/expense exists
         return new MonthlySummary(ym.toString(), total, total, count);
     }
 

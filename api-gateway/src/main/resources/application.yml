@@ -11,6 +11,14 @@ spring:
           uri: lb://auth-service
           predicates: 
             - Path=/api/auth/**
+        - id: job-apply-service
+          uri: lb://job-apply-service
+          predicates: 
+            - Path=/api/jobs/**
+        - id: notification-service
+          uri: lb://notification-service
+          predicates: 
+            - Path=/api/notifications/**
         - id: transaction-service
           uri: lb://transaction-service
           predicates:
