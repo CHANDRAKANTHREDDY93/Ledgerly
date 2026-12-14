@@ -15,7 +15,7 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-    user: JSON.parse(localStorage.getItem('user') || null),
+    user: JSON.parse(localStorage.getItem('user') || 'null'),
     accessToken: localStorage.getItem('accessToken'),
     setAuth: (auth) => {
         const user = { id: auth.userId, email: auth.email, fullName: auth.fullName };
