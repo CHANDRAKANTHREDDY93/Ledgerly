@@ -56,7 +56,7 @@ services:
     restart: unless-stopped
 
   gateway:
-    build: ./gateway
+    build: ./api-gateway
     container_name: ledgerly-gateway
     ports: ["8080:8080"]
     environment:
@@ -184,7 +184,7 @@ services:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
     container_name: ledgerly-web
     ports: ["80:80"]
-    depends_on: [gateway]
+    depends_on: [api-gateway]
     networks: [ledgerly-net]
     restart: unless-stopped
 
