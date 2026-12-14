@@ -55,7 +55,7 @@ services:
     networks: [ledgerly-net]
     restart: unless-stopped
 
-  gateway:
+  api-gateway:
     build: ./api-gateway
     container_name: ledgerly-gateway
     ports: ["8080:8080"]
