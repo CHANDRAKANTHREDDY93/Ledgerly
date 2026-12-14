@@ -198,13 +198,24 @@ services:
     networks: [ledgerly-net]
     restart: unless-stopped
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: ledgerly-caddy
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [frontend, api-gateway]
+    networks:
+      - ledgerly-net
+    restart: unless-stopped
   frontend:
     build:
       context: ./ledgerly-web
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
     container_name: ledgerly-web
-    ports: ["80:80"]
     depends_on: [api-gateway]
     networks: [ledgerly-net]
     restart: unless-stopped
@@ -215,4 +226,6 @@ networks:
     name: ledgerly-net
 
 volumes:
+  caddy_data:
+  caddy_config:
   postgres_data:

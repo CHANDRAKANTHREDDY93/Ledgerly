@@ -33,6 +33,7 @@
          <module>discovery-server</module>
          <module>notification-service</module>
          <module>job-apply-service</module>
+          <module>ledger-service</module>
     </modules>
 
     <!-- 4. Spring Cloud version for all children -->
