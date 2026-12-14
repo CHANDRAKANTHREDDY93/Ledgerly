@@ -8,7 +8,7 @@ interface AuthUser {
 }
 
 interface AuthState { 
-    user: AuthUser;
+    user: AuthUser | null;
     accessToken: string | null;
     setAuth: (auth: AuthResponse) => void;
     logout: () => void
