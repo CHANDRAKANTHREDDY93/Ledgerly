@@ -48,7 +48,10 @@ services:
     restart: unless-stopped
 
   discovery-server:
-    build: ./discovery-server
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: discovery-server }
     container_name: ledgerly-discovery
     environment:
       JAVA_TOOL_OPTIONS: -Xmx192m -Xms64m
@@ -56,7 +59,10 @@ services:
     restart: unless-stopped
 
   api-gateway:
-    build: ./api-gateway
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: api-gateway }
     container_name: ledgerly-gateway
     ports: ["8080:8080"]
     environment:
@@ -68,7 +74,10 @@ services:
     restart: unless-stopped
 
   auth-service:
-    build: ./auth-service
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: auth-service }
     container_name: ledgerly-auth
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
@@ -84,7 +93,10 @@ services:
     restart: unless-stopped
 
   account-service:
-    build: ./account-service
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: account-service }
     container_name: ledgerly-account
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
@@ -99,7 +111,10 @@ services:
     restart: unless-stopped
 
   transaction-service:
-    build: ./transaction-service
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: transaction-service }
     container_name: ledgerly-transaction
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
@@ -135,7 +150,10 @@ services:
     restart: unless-stopped
 
   notification-service:
-    build: ./notification-service
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: notification-service }
     container_name: ledgerly-notification
     environment:
       JAVA_TOOL_OPTIONS: -Xmx192m -Xms64m
@@ -146,7 +164,10 @@ services:
     restart: unless-stopped
 
   job-apply-service:
-    build: ./job-apply-service
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: job-apply-service }
     container_name: ledgerly-jobs
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
