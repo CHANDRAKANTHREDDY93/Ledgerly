@@ -7,7 +7,7 @@ const initial = (localStorage.getItem('theme') as Theme) ??
 
 document.documentElement.dataset.theme = initial;
 
-interface ThemeStore {
+interface ThemeState {
     theme: Theme;
     toggle: () => void;
 }

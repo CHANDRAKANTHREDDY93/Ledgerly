@@ -1,8 +1,14 @@
 import { create } from 'zustand';
 import type { AuthResponse } from '../api/auth';
 
+interface AuthUser {
+    id: number;
+    email: string;
+    fullName: string;
+}
+
 interface AuthState { 
-    user: AuthResponse['user'] | null;
+    user: AuthUser;
     accessToken: string | null;
     setAuth: (auth: AuthResponse) => void;
     logout: () => void

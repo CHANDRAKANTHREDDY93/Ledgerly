@@ -1,5 +1,4 @@
 import axios from "axios";
-import { useAuthStore } from "../store/authStore";
 
 const client = axios.create({
     baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:8080', // Gateway
@@ -16,7 +15,7 @@ client.interceptors.request.use((config) => {
 });
 
 //Refresh
-let refreshing: Promise<string | null> = null;
+let refreshing: Promise<string> | null = null;
 
 client.interceptors.response.use(
     (response) => response,
