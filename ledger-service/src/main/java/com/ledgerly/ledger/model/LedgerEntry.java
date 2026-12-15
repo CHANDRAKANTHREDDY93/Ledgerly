@@ -29,7 +29,9 @@ public class LedgerEntry {
   private Long accountId;
   @Enumerated(EnumType.STRING)
   private Direction direction;
+  @Column(nullable = false, precision = 19, scale = 4)
   private BigDecimal amount;
+  @Column(length = 3)
   private String currency;
   private Instant createdAt = Instant.now();
 }
