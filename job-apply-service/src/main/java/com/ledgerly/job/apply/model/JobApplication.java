@@ -8,8 +8,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.time.Instant;
 
-import com.ledgerly.job.apply.model.JobStatus;
-
 @Entity
 @Table(name = "job_applications")
 @Getter
@@ -20,14 +18,24 @@ import com.ledgerly.job.apply.model.JobStatus;
 public class JobApplication {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "user_id", nullable = false)
     private Long userId;
+
     private String company;
+
     private String title;
+
     private String url;
+
     private String source;
+
     @Enumerated(EnumType.STRING)
     private JobStatus status;
+
     private Instant appliedAt;
+
     private String notes;
+    
     private Instant createdAt;
 }

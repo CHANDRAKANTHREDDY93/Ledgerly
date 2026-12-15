@@ -1,0 +1,65 @@
+package com.ledgerly.job.apply.model;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import java.time.Instant;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+@Entity
+@Table(name = "candidate_profile")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class CandidateProfile {
+
+ @Id
+ @GeneratedValue(strategy=GenerationType.IDENTITY)
+ private Long id;
+
+ @Column(name="user_id", nullable=false, unique=true)
+ private Long userId;
+
+ private String fullName;
+
+ private String email;
+
+ private String phone;
+
+ private String city;
+
+ private String state; 
+
+ private String zip;
+
+ private String linkedinUrl;
+
+ @Column(name="us_status")
+ private String usStatus;
+
+ @Column(name="profile_confirmed")
+ private boolean profileConfirmed;
+
+ @JdbcTypeCode(SqlTypes.JSON)
+ @Column(columnDefinition="jsonb")
+ private String educationJson;
+
+ @JdbcTypeCode(SqlTypes.JSON)
+ @Column(columnDefinition="jsonb")
+ private String experienceJson;
+
+ @JdbcTypeCode(SqlTypes.JSON)
+ @Column(columnDefinition="jsonb")
+ private String skillsJson;
+
+ private Instant createdAt;
+
+ private Instant updatedAt;
+}

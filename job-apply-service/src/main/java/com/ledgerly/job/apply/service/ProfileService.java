@@ -1,0 +1,176 @@
+package com.ledgerly.job.apply.service;
+
+import com.ledgerly.job.apply.dto.*;
+import com.ledgerly.job.apply.model.*;
+import com.ledgerly.job.apply.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileService {
+
+    private static final Set<String> US_STATUSES = Set.of(
+        "CITIZEN", "GREEN_CARD", "H1B", "H4_EAD",
+        "F1_OPT", "STEM_OPT", "DAY1_CPT", "TN", "OTHER");
+
+    private final CandidateProfileRepository profileRepo;
+    private final ResumeDocumentRepository resumeRepo;
+    private final ResumeParser parser;
+    private final ResumeTextExtractor extractor;
+    private final JobApplicationRepository jobApplicationRepository;
+    ObjectMapper mapper = new ObjectMapper();
+
+    public ProfileResponse get(Long userId) {
+        CandidateProfile p = profileRepo.findByUserId(userId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "No profile yet - upload resume first"));
+        ResumeDocument current = resumeRepo
+            .findFirstByUserIdOrderByVersionDesc(userId).orElse(null);
+        return ProfileResponse.from(p, current);
+    }
+
+    @Transactional
+    public ProfileResponse save(Long userId, ProfileRequest r) {
+        if (r.usStatus() != null && !US_STATUSES.contains(r.usStatus()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "usStatus must be one of " + US_STATUSES);
+        CandidateProfile profile = profileRepo.findByUserId(userId)
+            .orElseGet(CandidateProfile::new);
+        if (profile.getId() == null) {
+            profile.setUserId(userId);
+            profile.setCreatedAt(Instant.now());
+        }
+        profile.setFullName(r.fullName());
+        profile.setEmail(r.email());
+        profile.setPhone(r.phone());
+        profile.setCity(r.city());
+        profile.setState(r.state());
+        profile.setZip(r.zip());
+        profile.setLinkedinUrl(r.linkedinUrl());
+        profile.setUsStatus(r.usStatus());
+        profile.setEducationJson(r.educationJson());
+        profile.setExperienceJson(r.experienceJson());
+        profile.setSkillsJson(r.skillsJson());
+        profile.setProfileConfirmed(true);   // user checked it and hit Save
+        profile.setUpdatedAt(Instant.now());
+        profileRepo.save(profile);
+        ResumeDocument current = resumeRepo
+            .findFirstByUserIdOrderByVersionDesc(userId).orElse(null);
+        return ProfileResponse.from(profile, current);
+    }
+
+    public List<ResumeVersionResponse> listResumes(Long userId) {
+        return resumeRepo.findByUserIdOrderByVersionDesc(userId)
+            .stream().map(ResumeVersionResponse::from).toList();
+    }
+
+    public ResumeDocument downloadResume(Long userId, Long id) {
+        // tenant-scoped: another user's resume id returns 404, never bytes
+        return resumeRepo.findByIdAndUserId(id, userId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Resume not found"));
+    }
+
+    public CalendarResponse calendar(Long userId, String month) {
+        YearMonth ym = YearMonth.parse(month); // expects "2026-12"
+        ZoneId zone = ZoneId.of("America/Chicago");
+        Instant from = ym.atDay(1).atStartOfDay(zone).toInstant();
+        Instant to = ym.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
+
+        List<CalendarDay> days = jobApplicationRepository
+                .countByDay(userId, from, to)
+                .stream()
+                .map(row -> new CalendarDay(
+                        row[0].toString(),
+                        ((Number) row[1]).longValue()))
+                .toList();
+
+        long monthCount = days.stream()
+                .mapToLong(CalendarDay::count)
+                .sum();
+
+        return new CalendarResponse(monthCount, days);
+    }
+
+    @Transactional
+    public ProfileResponse uploadResume(Long userId, MultipartFile file,
+                                        String usStatus) {
+        if (usStatus == null || !US_STATUSES.contains(usStatus))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "usStatus must be one of " + US_STATUSES);
+        if (file == null || file.isEmpty() || file.getSize() > 5 * 1024 * 1024)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Resume must be 1 byte to 5 MB");
+        String name = file.getOriginalFilename() == null
+            ? "resume" : file.getOriginalFilename();
+        if (!name.toLowerCase().matches(".*\\.(pdf|docx)$"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "PDF or DOCX only");
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Could not read uploaded file");
+        }
+        String sha;
+        try {
+            sha = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+        int nextVersion = resumeRepo
+            .findFirstByUserIdOrderByVersionDesc(userId)
+            .map(r -> r.getVersion() + 1).orElse(1);
+        resumeRepo.clearCurrent(userId);
+        ResumeDocument doc = ResumeDocument.builder()
+            .userId(userId).version(nextVersion).originalName(name)
+            .contentType(file.getContentType() == null
+                ? "application/octet-stream" : file.getContentType())
+            .sizeBytes(file.getSize()).sha256(sha).fileBytes(bytes)
+            .current(true).createdAt(Instant.now())
+            .build();
+        resumeRepo.save(doc);
+
+        // Re-upload must NOT overwrite a confirmed profile.
+        CandidateProfile profile = profileRepo.findByUserId(userId)
+            .orElseGet(CandidateProfile::new);
+
+        if (!profile.isProfileConfirmed()) {
+        try {
+            var parsed = parser.parse(extractor.extract(bytes, name));
+            profile.setFullName(parsed.fullName()); profile.setEmail(parsed.email()); profile.setPhone(parsed.phone());
+            profile.setCity(parsed.city()); profile.setState(parsed.state()); profile.setZip(parsed.zip());
+            profile.setLinkedinUrl(parsed.linkedinUrl());
+            profile.setSkillsJson(mapper.writeValueAsString(parsed.skills()));
+            profile.setEducationJson(mapper.writeValueAsString(parsed.educationLines()));
+            profile.setExperienceJson(mapper.writeValueAsString(parsed.experienceLines()));
+            } catch (Exception ignored) { /* upload still succeeds */ }
+        }
+        if (profile.getId() == null) {
+            profile.setUserId(userId);
+            profile.setProfileConfirmed(false);
+            profile.setCreatedAt(Instant.now());
+        }
+        profile.setUsStatus(usStatus);
+        profile.setUpdatedAt(Instant.now());
+        profileRepo.save(profile);
+        return ProfileResponse.from(profile, doc);
+    }
+}

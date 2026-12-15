@@ -2,7 +2,7 @@ import { EyeOff, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { login } from '../../api/auth';
+import { login, loginErrorMessage } from '../../api/auth';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -20,9 +20,8 @@ export default function LoginPage() {
         try {
             setAuth(await login(email, password));
             navigate('/dashboard');
-        } catch {
-            setError('Invalid email or password');
-            
+        } catch (err) {
+            setError(loginErrorMessage(err));
         } finally {
             setLoading(false);
         }

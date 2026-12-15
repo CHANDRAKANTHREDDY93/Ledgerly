@@ -3,7 +3,7 @@ set -u
 cd "$(dirname "$0")"
 mkdir -p logs
 
-SERVICES=(discovery-server auth-service account-service transaction-service notification-service job-apply-service api-gateway ledger-service)
+SERVICES=(discovery-server auth-service account-service transaction-service ledger-service notification-service job-apply-service api-gateway)
 PORTS=(8761 8081 8082 8083 8084 8085 8087 8080)
 DBS=(ledgerly_auth ledgerly_accounts ledgerly_transactions ledgerly_notifications ledgerly_jobs ledgerly_ledger)
 

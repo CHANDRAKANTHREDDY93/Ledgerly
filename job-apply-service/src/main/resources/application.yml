@@ -1,8 +1,15 @@
 server:
   port: 8087
 spring:
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   application:
     name: job-apply-service
+
   datasource:
     url: jdbc:postgresql://localhost:5433/ledgerly_jobs
     username: ledgerly

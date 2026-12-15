@@ -12,6 +12,7 @@ import AppLayout from "./components/layout/AppLayout";
 import RootLayout from "./components/layout/RootLayout";
 import JobApplyPage from "./features/job-apply/JobApplyPage";
 import { StatementPage } from "./features/statements/StatementPage";
+import ProfilePage from "./features/profile/ProfilePage";
 
 export const routes: RouteRecord[] = [
     { 
@@ -33,7 +34,8 @@ export const routes: RouteRecord[] = [
                 { path: '/transfers', element: <TransferPage /> },
                 { path: '/transactions', element: <TransactionsPage /> },
                 { path: '/accounts', element: <AccountsPage /> },
-                { path: '/job-apply', element: <JobApplyPage />}
+                { path: '/job-apply', element: <JobApplyPage />},
+                { path: '/profile', element: <ProfilePage />}
             ]
         }
         ]}

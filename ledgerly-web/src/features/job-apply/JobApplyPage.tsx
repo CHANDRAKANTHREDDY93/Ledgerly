@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Briefcase, Send, CalendarCheck, XCircle, Plus } from 'lucide-react'
 import api from '../../api/client'
 import KpiCard from '../dashboard/KpiCard';
+import ResumeUploadCard from './ResumeUploadCard';
+import ApplicationCalendar from './ApplicationCalendar';
 
 interface JobApp {
   id: number; company: string; title: string
@@ -60,6 +62,9 @@ export default function JobApplyPage() {
             font-semibold text-white hover:bg-blue-700">
           <Plus size={18} />Add application</button>
       </div>
+      <ResumeUploadCard />
+
+      <ApplicationCalendar />
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={Briefcase} label="Saved" value={String(count('SAVED'))} />
@@ -102,6 +107,12 @@ export default function JobApplyPage() {
                     : a.company}</td>
                 <td className="px-6 py-4 text-[color:var(--muted)]">{a.title}</td>
                 <td className="px-6 py-4">
+                    <Select
+                      label="US work status"
+                      options={Object.keys(statusColor)}
+                      value={a.status}
+                      onChange={(e) => setStatus.mutate({ id: a.id, status: e.target.value })}
+                    />
                   <select value={a.status}
                     onChange={e => setStatus.mutate({ id: a.id, status: e.target.value })}
                     className={`rounded-full px-2.5 py-1 text-xs font-semibold
