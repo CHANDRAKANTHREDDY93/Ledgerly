@@ -65,7 +65,7 @@ export default function SignupPage() {
                  <input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} />
                         I agree to the Terms of Service and Privacy Policy
              </label>
-             <button type="submit" disabled={!terms || loading}>{loading ? 'Creating ...' : 'Create account'}</button>
+             <button className="btn-primary" type="submit" disabled={!terms || loading}>{loading ? 'Creating ...' : 'Create account'}</button>
              <p className="muted center">Already member of our team? <Link to="/login"> Sign in </Link></p>
         </form>
     );

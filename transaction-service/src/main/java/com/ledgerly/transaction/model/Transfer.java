@@ -8,9 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.time.Instant;
-import com.ledgerly.transaction.model.TransactionStatus;
 
 @Entity
 @Table(name = "transaction_records")

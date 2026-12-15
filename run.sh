@@ -3,9 +3,9 @@ set -u
 cd "$(dirname "$0")"
 mkdir -p logs
 
-SERVICES=(discovery-server auth-service account-service transaction-service notification-service job-apply-service api-gateway)
-PORTS=(8761 8081 8082 8083 8085 8087 8080)
-DBS=(ledgerly_auth ledgerly_accounts ledgerly_transactions ledgerly_notifications ledgerly_jobs)
+SERVICES=(discovery-server auth-service account-service transaction-service notification-service job-apply-service api-gateway ledger-service)
+PORTS=(8761 8081 8082 8083 8084 8085 8087 8080)
+DBS=(ledgerly_auth ledgerly_accounts ledgerly_transactions ledgerly_notifications ledgerly_jobs ledgerly_ledger)
 
 stop_all() {
   echo "Stopping Ledgerly services..."
@@ -21,7 +21,7 @@ stop_all() {
 
 if [ "${1:-}" = "stop" ]; then stop_all; exit 0; fi
 
-echo "1/6 Colima + Postgres + Kafka..."
+echo "1/7 Colima + Postgres + Kafka..."
 colima status >/dev/null 2>&1 || colima start --cpu 4 --memory 8
 docker-compose up -d postgres kafka
 
@@ -41,7 +41,7 @@ for db in "${DBS[@]}"; do
   fi
 done
 
-echo "2/6 Java services..."
+echo "2/7 Java services..."
 for i in "${!SERVICES[@]}"; do
   svc="${SERVICES[$i]}"; port="${PORTS[$i]}"
   if lsof -ti tcp:$port >/dev/null 2>&1; then
@@ -61,6 +61,6 @@ for i in "${!SERVICES[@]}"; do
   done
 done
 
-echo "3/6 Eureka check: http://localhost:8761"
-echo "6/6 React web (5173) — Ctrl+C stops web only; ./run.sh stop stops all"
+echo "3/7 Eureka check: http://localhost:8761"
+echo "7/7 React web (5173) — Ctrl+C stops web only; ./run.sh stop stops all"
 cd ledgerly-web && npm run dev

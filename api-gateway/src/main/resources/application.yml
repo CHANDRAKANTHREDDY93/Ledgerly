@@ -22,7 +22,11 @@ spring:
         - id: transaction-service
           uri: lb://transaction-service
           predicates:
-          - Path=/api/transactions/** 
+          - Path=/api/transactions/**
+        - id: ledger-service
+          uri: lb://ledger-service
+          predicates:
+            - Path=/api/ledger/** 
         - id: account-service
           uri: lb://account-service
           predicates:

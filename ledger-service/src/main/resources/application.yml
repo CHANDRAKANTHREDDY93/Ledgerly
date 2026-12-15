@@ -16,7 +16,7 @@ spring:
   application:
     name: ledger-service
   datasource:
-    url: jdbc:postgresql://localhost:5433/ledgerly_accounts
+    url: jdbc:postgresql://localhost:5433/ledgerly_ledger
     username: ledgerly
     password: ledgerly_password
   # datasource:

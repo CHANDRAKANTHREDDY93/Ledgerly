@@ -132,8 +132,10 @@ services:
     restart: unless-stopped
 
   ledger-service:  # builds Tue Dec 15 - gated until folder+Dockerfile exist
-    profiles: ["later"]
-    build: ./ledger-service
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args: { SERVICE: notification-service }
     container_name: ledgerly-ledger
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m

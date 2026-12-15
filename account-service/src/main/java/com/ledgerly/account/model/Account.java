@@ -9,7 +9,6 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import com.ledgerly.account.model.AccountType;
 
 @Entity
 @Table(name = "accounts")

@@ -11,6 +11,7 @@ import TransferPage from "./features/transfer/TransferPage";
 import AppLayout from "./components/layout/AppLayout";
 import RootLayout from "./components/layout/RootLayout";
 import JobApplyPage from "./features/job-apply/JobApplyPage";
+import { StatementPage } from "./features/statements/StatementPage";
 
 export const routes: RouteRecord[] = [
     { 
@@ -28,6 +29,7 @@ export const routes: RouteRecord[] = [
         { 
             element: <AppLayout />, children: [
                 { path: '/dashboard', element: <DashboardPage /> },
+                { path: '/statements', element: <StatementPage /> }
                 { path: '/transfers', element: <TransferPage /> },
                 { path: '/transactions', element: <TransactionsPage /> },
                 { path: '/accounts', element: <AccountsPage /> },

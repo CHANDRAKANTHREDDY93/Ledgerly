@@ -1,6 +1,6 @@
 // components/layout/AppLayout.tsx
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, Wallet, ArrowLeftRight, Send, Briefcase, LogOut } from 'lucide-react'
+import { LayoutDashboard, Wallet, ArrowLeftRight, Send, Briefcase, LogOut, BookOpen } from 'lucide-react'
 import Logo from '../ui/Logo'
 import ThemeToggle from '../ui/ThemeToggle'
 import { useAuthStore } from '../../store/authStore'
@@ -9,6 +9,7 @@ import { useIdleLogout } from '../../hooks/useIdleLogout'
 const nav = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/accounts', label: 'Accounts', icon: Wallet },
+  { to: '/statements', label: 'Statements', icon: BookOpen },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight },
   { to: '/transfers', label: 'Transfer', icon: Send },
   { to: '/job-apply', label: 'Job Auto-Apply', icon: Briefcase },

@@ -4,6 +4,7 @@
 .classpath
 .factorypath
 .project
+.env
 
 /target
 # Compiled class file
