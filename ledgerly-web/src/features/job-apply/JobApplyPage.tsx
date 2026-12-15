@@ -107,12 +107,6 @@ export default function JobApplyPage() {
                     : a.company}</td>
                 <td className="px-6 py-4 text-[color:var(--muted)]">{a.title}</td>
                 <td className="px-6 py-4">
-                    <Select
-                      label="US work status"
-                      options={Object.keys(statusColor)}
-                      value={a.status}
-                      onChange={(e) => setStatus.mutate({ id: a.id, status: e.target.value })}
-                    />
                   <select value={a.status}
                     onChange={e => setStatus.mutate({ id: a.id, status: e.target.value })}
                     className={`rounded-full px-2.5 py-1 text-xs font-semibold
