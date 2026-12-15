@@ -59,7 +59,7 @@ export const toLines = (items: unknown[]) => items.map((i) => JSON.stringify(i))
 export function parseLines(text: string): { items: unknown[]; badLines: number[] } {
   const items: unknown[] = [];
   const badLines: number[] = [];
-  text?.split('\n').forEach((raw, idx) => {
+  text?.split('\n')?.forEach((raw, idx) => {
     const line = raw.trim();
     if (!line) return;
     try {

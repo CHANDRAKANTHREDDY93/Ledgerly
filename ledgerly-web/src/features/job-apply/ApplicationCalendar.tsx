@@ -78,7 +78,7 @@ export default function ApplicationCalendar({
   );
   // Parsed by hand: new Date('2026-12-15') is UTC and can show the day before.
   const toDate = (iso: string) => {
-    const [y, m, d] = iso?.split('-').map(Number);
+    const [y, m, d] = iso?.split('-')?.map(Number);
     return new Date(y, m - 1, d);
   };
   const stats = [
