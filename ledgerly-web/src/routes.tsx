@@ -29,7 +29,7 @@ export const routes: RouteRecord[] = [
         { 
             element: <AppLayout />, children: [
                 { path: '/dashboard', element: <DashboardPage /> },
-                { path: '/statements', element: <StatementPage /> }
+                { path: '/statements', element: <StatementPage /> },
                 { path: '/transfers', element: <TransferPage /> },
                 { path: '/transactions', element: <TransactionsPage /> },
                 { path: '/accounts', element: <AccountsPage /> },
