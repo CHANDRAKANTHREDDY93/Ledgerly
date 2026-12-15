@@ -135,7 +135,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.service
-      args: { SERVICE: notification-service }
+      args: { SERVICE: ledger-service }
     container_name: ledgerly-ledger
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
