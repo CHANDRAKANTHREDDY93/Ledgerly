@@ -4,10 +4,15 @@ import { BookOpen } from 'lucide-react';
 import client from '../../api/client';
 import { getAccounts } from '../../api/accounts';
 
+interface Account {
+    id: number;
+    name: string;
+}
+
 export function StatementPage() {
-  const { data: accounts = [] } = useQuery({ queryKey: ['accounts'], queryFn: getAccounts });
+  const { data: accounts = []  }  = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: getAccounts });
   const [id, setId] = useState<number>();
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isLoading } = useQuery<any[]>({
     queryKey: ['statement', id], enabled: !!id,
     queryFn: () => client.get(`/api/ledger/accounts/${id}/statement`).then(r => r.data),
   });
