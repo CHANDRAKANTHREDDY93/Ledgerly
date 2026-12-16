@@ -71,16 +71,18 @@ export default function ApplicationCalendar({
     ),
   ];
 
-  const activeDays = data?.days??[].filter((d: any) => d && d.count > 0);
+
+  const activeDays = (data.days ?? []).filter(d => d.count > 0);
+  const toDate = (iso?: string) => {
+        const [y = 0, m = 1, d = 1] = iso?.split('-')?.map(Number) ?? [];
+        return new Date(y, m - 1, d);
+    };
+
   const best = activeDays.reduce<CalendarDay | null>(
     (top, d) => (!top || d.count > top.count ? d : top),
     null,
   );
   // Parsed by hand: new Date('2026-12-15') is UTC and can show the day before.
-  const toDate = (iso: string) => {
-    const [y, m, d] = iso?.split('-')?.map(Number);
-    return new Date(y, m - 1, d);
-  };
   const stats = [
     { label: 'This month', value: data.monthCount },
     { label: 'Active days', value: activeDays.length },
