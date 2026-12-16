@@ -71,7 +71,7 @@ export default function ApplicationCalendar({
     ),
   ];
 
-  const activeDays = data?.days??[].filter((d) => d.count > 0);
+  const activeDays = data?.days??[].filter((d) => d && d.count > 0);
   const best = activeDays.reduce<CalendarDay | null>(
     (top, d) => (!top || d.count > top.count ? d : top),
     null,
