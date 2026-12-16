@@ -57,7 +57,7 @@ export default function ApplicationCalendar({
     };
   }, [cursor]);
 
-  const counts = useMemo(() => new Map(data.days.map((d) => [d.date, d.count])), [data.days]);
+  const counts = useMemo(() => new Map((data.days??[])?.map((d) => [d.date, d.count])), [data.days]);
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
@@ -71,7 +71,7 @@ export default function ApplicationCalendar({
     ),
   ];
 
-  const activeDays = data?.days??[].filter((d) => d && d.count > 0);
+  const activeDays = data?.days??[].filter((d: any) => d && d.count > 0);
   const best = activeDays.reduce<CalendarDay | null>(
     (top, d) => (!top || d.count > top.count ? d : top),
     null,
