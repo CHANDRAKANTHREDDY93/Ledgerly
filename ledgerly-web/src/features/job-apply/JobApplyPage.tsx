@@ -5,11 +5,22 @@ import api from '../../api/client'
 import KpiCard from '../dashboard/KpiCard';
 import ResumeUploadCard from './ResumeUploadCard';
 import ApplicationCalendar from './ApplicationCalendar';
+import MatchCard from '../match/MatchCard';
+import client from '../../api/client';
 
 interface JobApp {
-  id: number; company: string; title: string
-  url?: string; source?: string; status: string; appliedAt?: string
+  id: number;
+  company: string;
+  title: string
+  resumeVersion?: string;
+  resumeName?: string;
+  resumeDocumentId?: number;
+  url?: string;
+  source?: string;
+  status: string;
+  appliedAt?: string
 }
+
 const statusColor: Record<string, string> = {
   SAVED: 'bg-slate-100 text-slate-600',
   APPLIED: 'bg-blue-100 text-blue-700',
@@ -29,7 +40,8 @@ export default function JobApplyPage() {
     queryKey: ['job-applications'],
     queryFn: async () =>
       (await api.get<JobApp[]>('/api/jobs/applications')).data,
-  })
+  });
+
   const create = useMutation({
     mutationFn: () => api.post('/api/jobs/applications',
       { company, title, url, source: 'manual', status: 'APPLIED' }),
@@ -37,17 +49,31 @@ export default function JobApplyPage() {
       queryClient.invalidateQueries({ queryKey: ['job-applications'] })
       setShowForm(false); setCompany(''); setTitle(''); setUrl('')
     },
-  })
+  });
+
   const setStatus = useMutation({
     mutationFn: ({ id, status }: { id: number; status: string }) =>
       api.patch(`/api/jobs/applications/${id}/status`, { status }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['job-applications'] }),
-  })
+  });
 
-  const count = (s: string) => apps.data?.filter(a => a.status === s).length ?? 0
+    async function downloadResume(id: number, name: string) {
+      const res = await client.get(`/api/jobs/profile/resume/${id}/download`, {
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+  const count = (s: string) => apps.data?.filter(a => a.status === s).length ?? 0;
   const input = `w-full rounded-xl border border-[var(--border)] bg-[var(--card)]
-    px-4 py-3 text-[color:var(--text)] outline-none focus:border-blue-600`
+    px-4 py-3 text-[color:var(--text)] outline-none focus:border-blue-600`;
+  
 
   return (
     <div>
@@ -63,7 +89,7 @@ export default function JobApplyPage() {
           <Plus size={18} />Add application</button>
       </div>
       <ResumeUploadCard />
-
+      <MatchCard />
       <ApplicationCalendar />
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -94,6 +120,7 @@ export default function JobApplyPage() {
           <thead><tr className="border-b border-[var(--border)] text-[color:var(--muted)]">
             <th className="px-6 py-4 font-semibold">Company</th>
             <th className="px-6 py-4 font-semibold">Title</th>
+            <th className="px-6 py-4 font-semibold">Resume</th>
             <th className="px-6 py-4 font-semibold">Status</th>
             <th className="px-6 py-4 font-semibold">Applied</th>
           </tr></thead>
@@ -106,6 +133,20 @@ export default function JobApplyPage() {
                         className="hover:text-blue-600">{a.company}</a>
                     : a.company}</td>
                 <td className="px-6 py-4 text-[color:var(--muted)]">{a.title}</td>
+                {a.resumeVersion ? (
+                  <button
+                    type="button"
+                    onClick={() => downloadResume(a.resumeDocumentId!, a.resumeName ?? 'resume')}
+                    className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                    title="Download the exact resume sent"
+                  >
+                    Resume v{a.resumeVersion} ↓
+                  </button>
+                ) : (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-slate-800">
+                    Resume not recorded
+                  </span>
+                )}
                 <td className="px-6 py-4">
                   <select value={a.status}
                     onChange={e => setStatus.mutate({ id: a.id, status: e.target.value })}
@@ -126,5 +167,5 @@ export default function JobApplyPage() {
         </table>
       </section>
     </div>
-  )
+  );
 }

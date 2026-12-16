@@ -30,6 +30,15 @@ public class JobApplication {
 
     private String source;
 
+    @Column(name = "resume_document_id")
+    private Long resumeDocumentId;
+
+    @Column(name = "resume_version")
+    private Integer resumeVersion;
+
+    @Column(name = "resume_name")
+    private String resumeName;
+
     @Enumerated(EnumType.STRING)
     private JobStatus status;
 

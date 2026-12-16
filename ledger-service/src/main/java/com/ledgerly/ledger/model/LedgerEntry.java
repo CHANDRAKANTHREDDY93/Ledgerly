@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.math.BigDecimal;
@@ -37,7 +39,8 @@ public class LedgerEntry {
   @Column(nullable = false, precision = 19, scale = 4)
   private BigDecimal amount;
 
-  @Column(columnDefinition = "char(3)", length = 3, nullable = false)
+  @JdbcTypeCode(SqlTypes.CHAR)
+  @Column(length = 3, nullable = false)
   private String currency;
 
   private Instant createdAt = Instant.now();

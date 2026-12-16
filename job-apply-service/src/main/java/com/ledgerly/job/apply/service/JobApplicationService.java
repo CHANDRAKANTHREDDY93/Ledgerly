@@ -13,12 +13,14 @@ import com.ledgerly.job.apply.model.JobApplication;
 import com.ledgerly.job.apply.dto.JobApplicationRequest;
 import com.ledgerly.job.apply.dto.JobApplicationResponse;
 import com.ledgerly.job.apply.repository.JobApplicationRepository;
+import com.ledgerly.job.apply.repository.ResumeDocumentRepository;
 
 @Service
 @RequiredArgsConstructor
 public class JobApplicationService {
     
     private final JobApplicationRepository repo;
+    private final ResumeDocumentRepository resumeDocumentRepository;
 
     public List<JobApplicationResponse> list(Long userId) {
         return repo.findByUserIdOrderByCreatedAtDesc(userId)
@@ -32,11 +34,18 @@ public class JobApplicationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Already tracked this application");
         JobStatus status = req.status() != null ? req.status() : JobStatus.SAVED;
+
+        var doc = resumeDocumentRepository.findByUserIdAndCurrentTrue(userId).orElse(null);
         JobApplication saved = repo.save(JobApplication.builder()
-                .userId(userId).company(req.company()).title(req.title())
-                .url(req.url()).source(req.source()).status(status)
-                .appliedAt(status == JobStatus.APPLIED ? Instant.now() : null)
-                .notes(req.notes()).createdAt(Instant.now()).build());
+                                    .userId(userId).company(req.company()).title(req.title())
+                                    .url(req.url()).source(req.source()).status(status)
+                                    .appliedAt(status == JobStatus.APPLIED ? Instant.now() : null)
+                                    .notes(req.notes()).createdAt(Instant.now())
+                                    .resumeDocumentId(doc != null ? doc.getId() : null)
+                                    .resumeVersion(doc != null ? doc.getVersion() : null)
+                                    .resumeName(doc != null ? doc.getOriginalName() : null)
+                                    .build());
+
         return JobApplicationResponse.from(saved);
     }
 

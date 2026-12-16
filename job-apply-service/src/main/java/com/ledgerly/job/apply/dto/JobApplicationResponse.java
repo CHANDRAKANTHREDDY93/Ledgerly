@@ -8,10 +8,19 @@ import com.ledgerly.job.apply.dto.JobApplicationResponse;
 
 public record JobApplicationResponse(
         Long id, String company, String title, String url,
-        String source, JobStatus status, Instant appliedAt, String notes) {
-    public static JobApplicationResponse from(JobApplication j) {
-        return new JobApplicationResponse(j.getId(), j.getCompany(),
-            j.getTitle(), j.getUrl(), j.getSource(), j.getStatus(),
-            j.getAppliedAt(), j.getNotes());
+        String source, JobStatus status, Instant appliedAt, String notes, Long resumeDocumentId, Integer resumeVersion, String resumeName) {
+    public static JobApplicationResponse from(JobApplication jobApp) {
+        return new JobApplicationResponse(jobApp.getId(),
+            jobApp.getCompany(),
+            jobApp.getTitle(),
+            jobApp.getUrl(),
+            jobApp.getSource(),
+            jobApp.getStatus(),
+            jobApp.getAppliedAt(),
+            jobApp.getNotes(),
+            jobApp.getResumeDocumentId(),
+            jobApp.getResumeVersion(),
+            jobApp.getResumeName()
+        );
     }
 }

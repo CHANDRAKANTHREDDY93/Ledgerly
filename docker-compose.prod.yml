@@ -48,11 +48,18 @@ services:
     restart: unless-stopped
 
   discovery-server:
+    image: ledgerly-discovery-server
+    container_name: ledgerly-discovery
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     build:
       context: .
       dockerfile: Dockerfile.service
       args: { SERVICE: discovery-server }
-    container_name: ledgerly-discovery
     environment:
       JAVA_TOOL_OPTIONS: -Xmx192m -Xms64m
     networks: [ledgerly-net]

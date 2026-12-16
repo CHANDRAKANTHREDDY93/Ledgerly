@@ -24,6 +24,10 @@ eureka:
       defaultZone: http://localhost:8761/eureka/
   instance:
     prefer-ip-address: true
+llm:
+  api-key: ${ANTHROPIC_API_KEY:}
+  model: ${LLM_MODEL:claude-haiku-5-5}
+
 management:
   endpoints:
     web:

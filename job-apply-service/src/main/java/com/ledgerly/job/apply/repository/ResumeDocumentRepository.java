@@ -14,6 +14,8 @@ public interface  ResumeDocumentRepository extends JpaRepository<ResumeDocument,
 
     Optional<ResumeDocument> findByIdAndUserId(Long id, Long userId);
 
+    Optional<ResumeDocument> findByUserIdAndCurrentTrue(Long userId);
+
     List<ResumeDocument> findByUserIdOrderByVersionDesc(Long userId);
     
     @Modifying
