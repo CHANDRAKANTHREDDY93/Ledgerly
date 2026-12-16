@@ -86,6 +86,8 @@ services:
       dockerfile: Dockerfile.service
       args: { SERVICE: auth-service }
     container_name: ledgerly-auth
+    env_file:
+      - .env
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_auth

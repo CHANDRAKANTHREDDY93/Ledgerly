@@ -14,6 +14,7 @@ import com.ledgerly.job.apply.dto.JobApplicationRequest;
 import com.ledgerly.job.apply.dto.JobApplicationResponse;
 import com.ledgerly.job.apply.repository.JobApplicationRepository;
 import com.ledgerly.job.apply.repository.ResumeDocumentRepository;
+import com.ledgerly.job.apply.repository.CandidateProfileRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +22,8 @@ public class JobApplicationService {
     
     private final JobApplicationRepository repo;
     private final ResumeDocumentRepository resumeDocumentRepository;
+    private final CandidateProfileRepository candidateProfileRepo;
+    private final GateService gateService;
 
     public List<JobApplicationResponse> list(Long userId) {
         return repo.findByUserIdOrderByCreatedAtDesc(userId)
@@ -36,15 +39,23 @@ public class JobApplicationService {
         JobStatus status = req.status() != null ? req.status() : JobStatus.SAVED;
 
         var doc = resumeDocumentRepository.findByUserIdAndCurrentTrue(userId).orElse(null);
-        JobApplication saved = repo.save(JobApplication.builder()
-                                    .userId(userId).company(req.company()).title(req.title())
-                                    .url(req.url()).source(req.source()).status(status)
-                                    .appliedAt(status == JobStatus.APPLIED ? Instant.now() : null)
-                                    .notes(req.notes()).createdAt(Instant.now())
-                                    .resumeDocumentId(doc != null ? doc.getId() : null)
-                                    .resumeVersion(doc != null ? doc.getVersion() : null)
-                                    .resumeName(doc != null ? doc.getOriginalName() : null)
-                                    .build());
+
+        JobApplication app = JobApplication.builder()
+                                .userId(userId).company(req.company()).title(req.title())
+                                .url(req.url()).source(req.source()).status(status)
+                                .appliedAt(status == JobStatus.APPLIED ? Instant.now() : null)
+                                .notes(req.notes()).createdAt(Instant.now())
+                                .resumeDocumentId(doc != null ? doc.getId() : null)
+                                .resumeVersion(doc != null ? doc.getVersion() : null)
+                                .resumeName(doc != null ? doc.getOriginalName() : null)
+                                .build();
+
+        var profile = candidateProfileRepo.findByUserId(userId).orElse(null);
+        if (profile != null) {
+            var result = gateService.evaluate(profile, req.company(), null, null, null, false);
+            gateService.applyTo(app, result, null);
+        }
+        JobApplication saved = repo.save(app);
 
         return JobApplicationResponse.from(saved);
     }

@@ -13,12 +13,14 @@ import RootLayout from "./components/layout/RootLayout";
 import JobApplyPage from "./features/job-apply/JobApplyPage";
 import { StatementPage } from "./features/statements/StatementPage";
 import ProfilePage from "./features/profile/ProfilePage";
+import AuthCallbackPage from "./features/auth/AuthCallbackPage";
 
 export const routes: RouteRecord[] = [
     { 
         element: <RootLayout />, children: [
             { path: "/landing",  element: <LandingPage />},
             { path: "/", element: <LandingPage />},
+            { path: "/auth/callback", element: <AuthCallbackPage /> },
             {
             element: <AuthLayout />,
             children: [

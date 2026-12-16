@@ -10,12 +10,14 @@ import com.ledgerly.job.apply.dto.JobApplicationResponse;
 import com.ledgerly.job.apply.dto.StatusRequest;
 import com.ledgerly.job.apply.dto.JobApplicationRequest;
 import com.ledgerly.job.apply.service.JobApplicationService;
+import com.ledgerly.job.apply.service.JobSourceService;
 
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/jobs")
 public class JobController {
     private final JobApplicationService service;
+    private final JobSourceService jobSourceService;
 
     @GetMapping("/applications")
     public List<JobApplicationResponse> list(
@@ -37,5 +39,19 @@ public class JobController {
             @PathVariable Long id,
             @Valid @RequestBody StatusRequest req) {
         return service.updateStatus(userId, id, req.status());
+    }
+
+    @PostMapping("/fetch/greenhouse")
+    public JobSourceService.FetchResult fetchGreenhouse(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestBody List<String> boardTokens) {
+        return jobSourceService.fetchGreenhouse(userId, boardTokens);
+    }
+
+    @PostMapping("/fetch/lever")
+    public JobSourceService.FetchResult fetchLever(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestBody List<String> companySlugs) {
+        return jobSourceService.fetchLever(userId, companySlugs);
     }
 }

@@ -7,6 +7,8 @@ import ResumeUploadCard from './ResumeUploadCard';
 import ApplicationCalendar from './ApplicationCalendar';
 import MatchCard from '../match/MatchCard';
 import client from '../../api/client';
+import FetchJobsCard from './FetchJobsCard';
+import GateBadge from './GateBadge';
 
 interface JobApp {
   id: number;
@@ -19,6 +21,9 @@ interface JobApp {
   source?: string;
   status: string;
   appliedAt?: string
+  gateStatus?: string;
+  gateReason?: string;
+  matchScore?: number;
 }
 
 const statusColor: Record<string, string> = {
@@ -30,11 +35,12 @@ const statusColor: Record<string, string> = {
 }
 
 export default function JobApplyPage() {
-  const queryClient = useQueryClient()
-  const [showForm, setShowForm] = useState(false)
-  const [company, setCompany] = useState('')
-  const [title, setTitle] = useState('')
-  const [url, setUrl] = useState('')
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [company, setCompany] = useState('');
+  const [title, setTitle] = useState('');
+  const [url, setUrl] = useState('');
+  const [showCalendar, setShowCalendar] = useState(false);
 
   const apps = useQuery({
     queryKey: ['job-applications'],
@@ -58,7 +64,7 @@ export default function JobApplyPage() {
       queryClient.invalidateQueries({ queryKey: ['job-applications'] }),
   });
 
-    async function downloadResume(id: number, name: string) {
+  async function downloadResume(id: number, name: string) {
       const res = await client.get(`/api/jobs/profile/resume/${id}/download`, {
         responseType: 'blob',
       });
@@ -73,6 +79,11 @@ export default function JobApplyPage() {
   const count = (s: string) => apps.data?.filter(a => a.status === s).length ?? 0;
   const input = `w-full rounded-xl border border-[var(--border)] bg-[var(--card)]
     px-4 py-3 text-[color:var(--text)] outline-none focus:border-blue-600`;
+  const scoreColor = (s?: number) =>
+                      s == null || s === 0 ? 'bg-slate-100 text-slate-500'
+                      : s >= 80 ? 'bg-green-100 text-green-700'
+                      : s >= 60 ? 'bg-amber-100 text-amber-700'
+                      : 'bg-red-100 text-red-700';
   
 
   return (
@@ -89,8 +100,12 @@ export default function JobApplyPage() {
           <Plus size={18} />Add application</button>
       </div>
       <ResumeUploadCard />
+      <FetchJobsCard />
       <MatchCard />
-      <ApplicationCalendar />
+      <button onClick={() => setShowCalendar(!showCalendar)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium mb-4" >
+        {showCalendar ? 'Hide calendar' : 'Show calendar'}
+      </button>
+      {showCalendar && <ApplicationCalendar />}
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={Briefcase} label="Saved" value={String(count('SAVED'))} />
@@ -121,7 +136,9 @@ export default function JobApplyPage() {
             <th className="px-6 py-4 font-semibold">Company</th>
             <th className="px-6 py-4 font-semibold">Title</th>
             <th className="px-6 py-4 font-semibold">Resume</th>
+            <th className="px-6 py-4 font-semibold">Score</th>
             <th className="px-6 py-4 font-semibold">Status</th>
+            <th className="px-6 py-4 font-semibold">Application Status</th>
             <th className="px-6 py-4 font-semibold">Applied</th>
           </tr></thead>
           <tbody>
@@ -151,6 +168,14 @@ export default function JobApplyPage() {
                     </span>
                   </td>
                 )}
+                <td className="px-3 py-2">
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${scoreColor(a.matchScore)}`}>
+                      {a.matchScore ? `${a.matchScore}%` : '—'}
+                    </span>
+                </td>
+                <td className="px-3 py-2">
+                  <GateBadge status={a.gateStatus} reason={a.gateReason} />
+                </td>
                 <td className="px-6 py-4">
                     <select value={a.status}
                       onChange={e => setStatus.mutate({ id: a.id, status: e.target.value })}

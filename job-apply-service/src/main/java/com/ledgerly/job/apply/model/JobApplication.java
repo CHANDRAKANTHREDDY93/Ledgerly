@@ -39,6 +39,16 @@ public class JobApplication {
     @Column(name = "resume_name")
     private String resumeName;
 
+    @Column(name = "gate_status", length = 20)
+    private String gateStatus;
+
+    @Column(name = "gate_reason", columnDefinition = "text")
+    private String gateReason;
+
+    @Builder.Default
+    @Column(name = "match_score")
+    private Integer matchScore = 0;
+
     @Enumerated(EnumType.STRING)
     private JobStatus status;
 
@@ -47,4 +57,11 @@ public class JobApplication {
     private String notes;
     
     private Instant createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        if (this.matchScore == null) {
+            this.matchScore = 0;
+        }
+    }
 }

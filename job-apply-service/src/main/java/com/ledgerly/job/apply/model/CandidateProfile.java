@@ -20,46 +20,58 @@ import org.hibernate.type.SqlTypes;
 @Builder
 public class CandidateProfile {
 
- @Id
- @GeneratedValue(strategy=GenerationType.IDENTITY)
- private Long id;
+    @Id
+    @GeneratedValue(strategy=GenerationType.IDENTITY)
+    private Long id;
 
- @Column(name="user_id", nullable=false, unique=true)
- private Long userId;
+    @Column(name="user_id", nullable=false, unique=true)
+    private Long userId;
 
- private String fullName;
+    private String fullName;
 
- private String email;
+    private String email;
 
- private String phone;
+    private String phone;
 
- private String city;
+    private String city;
 
- private String state; 
+    private String state; 
 
- private String zip;
+    private String zip;
 
- private String linkedinUrl;
+    private String linkedinUrl;
 
- @Column(name="us_status")
- private String usStatus;
+    @Column(name="us_status")
+    private String usStatus;
 
- @Column(name="profile_confirmed")
- private boolean profileConfirmed;
+    @Column(name="min_salary")
+    private Integer minSalary;
 
- @JdbcTypeCode(SqlTypes.JSON)
- @Column(columnDefinition="jsonb")
- private String educationJson;
+    @Column(name="blocked_companies", columnDefinition = "text")
+    private String blockedCompanies;
 
- @JdbcTypeCode(SqlTypes.JSON)
- @Column(columnDefinition="jsonb")
- private String experienceJson;
+    @Column(name="auto_apply", nullable=false)
+    private boolean autoApply;
 
- @JdbcTypeCode(SqlTypes.JSON)
- @Column(columnDefinition="jsonb")
- private String skillsJson;
+    @Column(name="match_threshold", nullable=false)
+    private int matchThreshold = 60;
 
- private Instant createdAt;
+    @Column(name="profile_confirmed")
+    private boolean profileConfirmed;
 
- private Instant updatedAt;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition="jsonb")
+    private String educationJson;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition="jsonb")
+    private String experienceJson;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition="jsonb")
+    private String skillsJson;
+
+    private Instant createdAt;
+
+    private Instant updatedAt;
 }
