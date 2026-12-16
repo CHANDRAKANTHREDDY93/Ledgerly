@@ -134,27 +134,32 @@ export default function JobApplyPage() {
                     : a.company}</td>
                 <td className="px-6 py-4 text-[color:var(--muted)]">{a.title}</td>
                 {a.resumeVersion ? (
-                  <button
-                    type="button"
-                    onClick={() => downloadResume(a.resumeDocumentId!, a.resumeName ?? 'resume')}
-                    className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-                    title="Download the exact resume sent"
-                  >
-                    Resume v{a.resumeVersion} ↓
-                  </button>
+                  <td className="px-6 py-4">
+                    <button
+                      type="button"
+                      onClick={() => downloadResume(a.resumeDocumentId!, a.resumeName ?? 'resume')}
+                      className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                      title="Download the exact resume sent"
+                    >
+                      Resume v{a.resumeVersion} ↓
+                    </button>
+                  </td>
                 ) : (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-slate-800">
-                    Resume not recorded
-                  </span>
+                  <td className="px-6 py-4">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-slate-800">
+                      Resume not recorded
+                    </span>
+                  </td>
                 )}
                 <td className="px-6 py-4">
-                  <select value={a.status}
-                    onChange={e => setStatus.mutate({ id: a.id, status: e.target.value })}
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold
-                      ${statusColor[a.status] ?? statusColor.SAVED}`}>
-                    {Object.keys(statusColor).map(s =>
-                      <option key={s}>{s}</option>)}
-                  </select></td>
+                    <select value={a.status}
+                      onChange={e => setStatus.mutate({ id: a.id, status: e.target.value })}
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold
+                        ${statusColor[a.status] ?? statusColor.SAVED}`}>
+                      {Object.keys(statusColor).map(s =>
+                        <option key={s}>{s}</option>)}
+                    </select>
+                  </td>
                 <td className="px-6 py-4 text-[color:var(--muted)]">
                   {a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}</td>
               </tr>
