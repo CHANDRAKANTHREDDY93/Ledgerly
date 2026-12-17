@@ -8,9 +8,12 @@ import java.util.List;
 
 import com.ledgerly.job.apply.dto.JobApplicationResponse;
 import com.ledgerly.job.apply.dto.StatusRequest;
+import com.ledgerly.job.apply.dto.AdzunaSearchResponse;
 import com.ledgerly.job.apply.dto.JobApplicationRequest;
 import com.ledgerly.job.apply.service.JobApplicationService;
 import com.ledgerly.job.apply.service.JobSourceService;
+import com.ledgerly.job.apply.service.JobSourceService.FetchResult;
+import com.ledgerly.job.apply.service.AdzunaService;
 
 @RequiredArgsConstructor
 @RestController
@@ -18,6 +21,18 @@ import com.ledgerly.job.apply.service.JobSourceService;
 public class JobController {
     private final JobApplicationService service;
     private final JobSourceService jobSourceService;
+    private final AdzunaService adzunaService;
+
+     @GetMapping("/search")
+    public FetchResult search(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestParam(defaultValue = "us") String country,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam String query,
+            @RequestParam(required = false) String location) {
+        return adzunaService.searchAndSave(userId, country, page, query, location);
+    }
+    
 
     @GetMapping("/applications")
     public List<JobApplicationResponse> list(
@@ -68,4 +83,6 @@ public class JobController {
             @PathVariable Long id) {
         return service.reject(userId, id);
     }
+
+   
 }

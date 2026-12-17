@@ -14,10 +14,7 @@ import java.util.regex.Matcher;
 @Service
 @RequiredArgsConstructor
 public class ResumeParser {
-    private static final Pattern EMAIL =
-        Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.]+");
-    private static final Pattern PHONE =
-        Pattern.compile("(\\+?1[\\s.-]?)?\\(?\\d{3}\\)?[\\s.-]\\d{3}[\\s.-]\\d{4}");
+    
     private static final Pattern LINKEDIN =
         Pattern.compile("(https?://)?(www\\.)?linkedin\\.com/in/[\\w-]+");
     private static final Pattern CITY_STATE_ZIP =

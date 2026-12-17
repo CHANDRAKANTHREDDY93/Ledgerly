@@ -32,9 +32,11 @@ public class ProfileController {
     public ProfileResponse upload(
         @RequestHeader("X-User-Id")
         Long userId,@RequestPart("file") MultipartFile file,
-        @RequestPart("usStatus") String usStatus) {
+        @RequestPart("usStatus") String usStatus,
+        @RequestParam(defaultValue = "true") boolean replaceProfile
+    ) {
 
-        return profileService.uploadResume(userId,file,usStatus);
+        return profileService.uploadResume(userId,file,usStatus, replaceProfile);
     }
 
     @GetMapping("/profile/resume")

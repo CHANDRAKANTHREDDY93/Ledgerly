@@ -111,7 +111,7 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse uploadResume(Long userId, MultipartFile file,
-                                        String usStatus) {
+                                        String usStatus, boolean replaceProfile) {
         if (usStatus == null || !US_STATUSES.contains(usStatus))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "usStatus must be one of " + US_STATUSES);
@@ -154,7 +154,7 @@ public class ProfileService {
         CandidateProfile profile = profileRepo.findByUserId(userId)
             .orElseGet(CandidateProfile::new);
 
-        if (!profile.isProfileConfirmed()) {
+        if (!profile.isProfileConfirmed() || replaceProfile) {
         try {
             var parsed = parser.parse(extractor.extract(bytes, name));
             profile.setFullName(parsed.fullName()); profile.setEmail(parsed.email()); profile.setPhone(parsed.phone());

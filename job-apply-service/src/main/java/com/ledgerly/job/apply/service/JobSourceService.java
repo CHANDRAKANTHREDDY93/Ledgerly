@@ -5,8 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ledgerly.job.apply.dto.MatchRequest;
 import com.ledgerly.job.apply.model.JobApplication;
 import com.ledgerly.job.apply.model.JobStatus;
-import com.ledgerly.job.apply.repository.CandidateProfileRepository;
-import com.ledgerly.job.apply.repository.JobApplicationRepository;
+import com.ledgerly.job.apply.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +25,18 @@ public class JobSourceService {
 
     private final JobApplicationRepository repo;
     private final CandidateProfileRepository profileRepo;
+    private final ResumeDocumentRepository resumeDocRepo;
     private final MatchService matchService;
     private final GateService gateService;
     private final RestTemplate http = new RestTemplate();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public record FetchResult(int fetched, int saved, int skippedDuplicate, int gateFailed) {}
-    private record RawJob(String company, String title, String url, String jdText, String source) {}
+    public record FetchResult(int fetched,
+        int saved,
+        int skippedDuplicate,
+        int gateFailed
+    ) {}
+    public record RawJob(String company, String title, String url, String jdText, String source) {}
 
     @Transactional
     public FetchResult fetchGreenhouse(Long userId, List<String> boardTokens) {
@@ -79,7 +83,7 @@ public class JobSourceService {
         return sb.toString();
     }
 
-    private FetchResult saveAll(Long userId, List<RawJob> jobs) {
+    public FetchResult saveAll(Long userId, List<RawJob> jobs) {
         var profile = profileRepo.findByUserId(userId).orElse(null);
         int saved = 0, dup = 0, gateFailed = 0;
         for (RawJob j : jobs) {
@@ -92,12 +96,17 @@ public class JobSourceService {
             try {
                 score = matchService.match(userId,
                         new MatchRequest(j.company(), j.title(), j.jdText())).score();
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) { 
 
+            }
+            var doc = resumeDocRepo.findByUserIdAndCurrentTrue(userId).orElse(null);
             JobApplication app = JobApplication.builder()
                     .userId(userId).company(j.company()).title(j.title())
                     .url(j.url()).source(j.source()).status(JobStatus.SAVED)
                     .createdAt(Instant.now())
+                    .resumeDocumentId(doc != null ? doc.getId() : null)
+                    .resumeVersion(doc != null ? doc.getVersion() : null)
+                    .resumeName(doc != null ? doc.getOriginalName() : null)
                     .build();
 
             if (profile != null) {
