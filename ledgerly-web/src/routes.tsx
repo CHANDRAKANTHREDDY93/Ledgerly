@@ -20,7 +20,7 @@ export const routes: RouteRecord[] = [
         element: <RootLayout />, children: [
             { path: "/landing",  element: <LandingPage />},
             { path: "/", element: <LandingPage />},
-            { path: "/auth/callback", element: <AuthCallbackPage /> },
+            { path: "/oauth/callback", element: <AuthCallbackPage /> },
             {
             element: <AuthLayout />,
             children: [
