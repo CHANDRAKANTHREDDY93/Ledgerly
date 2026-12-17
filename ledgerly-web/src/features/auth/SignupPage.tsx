@@ -16,15 +16,6 @@ export default function SignupPage() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const setAuth = useAuthStore(s => s.setAuth);
-    const SOCIAL_BTN = `flex h-11 w-full items-center
-            justify-center gap-2.5 rounded-lg border
-            border-slate-200 bg-white text-sm
-            font-semibold text-slate-900
-            transition-colors hover:bg-slate-50
-            focus-visible:outline-none focus-visible:ring-[3px]
-            focus-visible:ring-blue-500/30 dark:border-slate-700
-            dark:bg-slate-800 dark:text-slate-100
-            dark:hover:bg-slate-700`;
 
     async function handleSubmit(event: React.FormEvent) {
         event.preventDefault();
