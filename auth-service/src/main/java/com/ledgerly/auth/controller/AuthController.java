@@ -49,7 +49,7 @@ public class AuthController {
 		return Map.of("userId", claims.getSubject(), "email", claims.get("email"));
 	}
 
-	@PostMapping("/api/auth/oauth/exchange")
+	@PostMapping("/oauth/exchange")
     public ResponseEntity<Object> exchange(@RequestParam String code) {
         Object auth = handler.redeem(code);
         return auth == null ? ResponseEntity.status(401).build() : ResponseEntity.ok(auth);
