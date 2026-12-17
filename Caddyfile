@@ -1,4 +1,6 @@
 ledgerlylabs.com, www.ledgerlylabs.com {
+    encode zstd gzip
+
     handle /api/* {
         reverse_proxy api-gateway:8080
     }

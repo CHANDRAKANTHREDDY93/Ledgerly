@@ -55,22 +55,26 @@ public class ResumeParser {
     }
 
     private String findEmail(String text) {
-        Matcher m = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
-            .matcher(text);
+        Matcher m = Pattern.compile(
+            "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+        ).matcher(text);
         return m.find() ? m.group().toLowerCase() : null;
     }
 
     private String findPhone(String text) {
-        Matcher m = Pattern.compile(
-            "\\+\\d{1,3}[\\s.-]?(\\(\\d+\\)[\\s.-]?)?[\\d\\s.-]{6,14}\\d" +
-            "|(\\(\\d{3}\\)|\\d{3})[\\s.-]\\d{3}[\\s.-]\\d{4}")
-            .matcher(text);
-        while (m.find()) {
-            String digits = m.group().replaceAll("\\D", "");
-            if (digits.length() >= 10 && digits.length() <= 15)
-                return m.group().trim();
+        Matcher intl = Pattern.compile(
+            "\\+\\d{1,3}[\\s.-]?\\(?\\d{2,4}\\)?(?:[\\s.-]?\\d{2,4}){2,4}"
+        ).matcher(text);
+        while (intl.find()) {
+            String digits = intl.group().replaceAll("\\D", "");
+            if (digits.length() >= 10 && digits.length() <= 15) {
+                 return intl.group().trim();
+            }
         }
-        return null;
+        Matcher national = Pattern.compile(
+            "\\(?\\d{3}\\)?[\\s.-]?\\d{3}[\\s.-]?\\d{4}"
+        ).matcher(text);
+        return national.find() ? national.group().trim() : null;
     }
 
     // Lines between a heading and the next known heading.
