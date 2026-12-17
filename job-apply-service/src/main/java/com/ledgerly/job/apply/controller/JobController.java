@@ -54,4 +54,18 @@ public class JobController {
             @RequestBody List<String> companySlugs) {
         return jobSourceService.fetchLever(userId, companySlugs);
     }
+
+    @PostMapping("/applications/{id}/approve")
+    public JobApplicationResponse approve(
+            @RequestHeader("X-User-Id") Long userId,
+            @PathVariable Long id) {
+        return service.approve(userId, id);
+    }
+
+    @PostMapping("/applications/{id}/reject")
+    public JobApplicationResponse reject(
+            @RequestHeader("X-User-Id") Long userId,
+            @PathVariable Long id) {
+        return service.reject(userId, id);
+    }
 }

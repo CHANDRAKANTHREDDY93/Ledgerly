@@ -103,7 +103,14 @@ public class JobSourceService {
             if (profile != null) {
                 var result = gateService.evaluate(profile, j.company(), j.jdText(), null, score, false);
                 gateService.applyTo(app, result, score);
-                if (!result.pass()) gateFailed++;
+                if (!result.pass()) { 
+                    gateFailed++; 
+                } else if(profile.isAutoApply()) {
+                    app.setStatus(JobStatus.APPROVED);
+                    app.setApprovedAt(Instant.now());
+                } else {
+                    app.setStatus(JobStatus.PENDING_APPROVAL);
+                }
             } else {
                 app.setMatchScore(score);
             }

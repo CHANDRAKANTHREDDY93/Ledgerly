@@ -34,6 +34,11 @@ const statusColor: Record<string, string> = {
   OFFER: 'bg-green-100 text-green-700',
 }
 
+const PENDING_APPROVAL = 'bg-amber-100 text-amber-700';
+const APPROVED = 'bg-blue-100 text-blue-700';
+const REJECTED_BY_USER = 'bg-slate-100 text-slate-500';
+
+
 export default function JobApplyPage() {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -74,7 +79,17 @@ export default function JobApplyPage() {
       a.download = name;
       a.click();
       URL.revokeObjectURL(url);
-    }
+  }
+
+    const approve = useMutation({
+      mutationFn: (id: number) => client.post(`/api/jobs/applications/${id}/approve`),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['job-applications'] }),
+    });
+
+    const reject = useMutation({
+      mutationFn: (id: number) => client.post(`/api/jobs/applications/${id}/reject`),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['job-applications'] }),
+    });
 
   const count = (s: string) => apps.data?.filter(a => a.status === s).length ?? 0;
   const input = `w-full rounded-xl border border-[var(--border)] bg-[var(--card)]
@@ -84,7 +99,6 @@ export default function JobApplyPage() {
                       : s >= 80 ? 'bg-green-100 text-green-700'
                       : s >= 60 ? 'bg-amber-100 text-amber-700'
                       : 'bg-red-100 text-red-700';
-  
 
   return (
     <div>
@@ -140,6 +154,7 @@ export default function JobApplyPage() {
             <th className="px-6 py-4 font-semibold">Status</th>
             <th className="px-6 py-4 font-semibold">Application Status</th>
             <th className="px-6 py-4 font-semibold">Applied</th>
+            <th className="px-6 py-4 font-semibold">Action</th>
           </tr></thead>
           <tbody>
             {apps.data?.map(a => (
@@ -186,7 +201,28 @@ export default function JobApplyPage() {
                     </select>
                   </td>
                 <td className="px-6 py-4 text-[color:var(--muted)]">
-                  {a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}</td>
+                  {a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}
+                </td>
+                      
+                <td className="px-3 py-2">
+                  {a.status === 'PENDING_APPROVAL' && (
+                    <div className="flex gap-2">
+                      <button onClick={() => approve.mutate(a.id)} className="rounded bg-green-600 px-2 py-1 text-xs text-white">Approve</button>
+                      <button onClick={() => reject.mutate(a.id)} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Reject</button>
+                    </div>
+                  )}
+                  {a.status === 'APPROVED' && (
+                    <div className="flex gap-2">
+                      <button className="rounded bg-green-400 px-2 py-1 text-xs text-white cursor-pointer" disabled>Approved</button>
+                    </div>
+                  )}
+                  {a.status === 'APPROVED' && (
+                    <div className="flex gap-2">
+                      <button className="rounded bg-green-400 px-2 py-1 text-xs text-white cursor-pointer" disabled>Approved</button>
+                    </div>
+                  )}
+                </td>
+
               </tr>
             ))}
             {apps.data?.length === 0 && (

@@ -9,6 +9,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ledgerly.job.apply.model.JobStatus;
+import com.ledgerly.job.apply.model.CandidateProfile;
 import com.ledgerly.job.apply.model.JobApplication;
 import com.ledgerly.job.apply.dto.JobApplicationRequest;
 import com.ledgerly.job.apply.dto.JobApplicationResponse;
@@ -70,5 +71,37 @@ public class JobApplicationService {
         if (status == JobStatus.APPLIED && job.getAppliedAt() == null)
             job.setAppliedAt(Instant.now());
         return JobApplicationResponse.from(repo.save(job));
+    }
+
+    @Transactional
+    public JobApplicationResponse approve(Long userId, Long id) {
+        JobApplication job = repo.findByIdAndUserId(id, userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (job.getStatus() != JobStatus.PENDING_APPROVAL)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Not pending approval");
+        var profile = candidateProfileRepo.findByUserId(userId).orElse(null);
+        job.setStatus(JobStatus.APPROVED);
+        job.setApprovedAt(Instant.now());
+        job.setAnswerPacket(answerPacket(profile, job));
+        return JobApplicationResponse.from(repo.save(job));
+    }
+
+    @Transactional
+    public JobApplicationResponse reject(Long userId, Long id) {
+        JobApplication job = repo.findByIdAndUserId(id, userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (job.getStatus() != JobStatus.PENDING_APPROVAL)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Not pending approval");
+        job.setStatus(JobStatus.REJECTED_BY_USER);
+        return JobApplicationResponse.from(repo.save(job));
+    }
+
+    private String answerPacket(CandidateProfile p, JobApplication job) {
+        if (p == null) return "{}";
+        return """
+            {"fullName":"%s","email":"%s","phone":"%s","city":"%s","state":"%s","zip":"%s","linkedinUrl":"%s","usStatus":"%s","resumeVersion":%s,"resumeName":"%s"}
+            """.formatted(p.getFullName(), p.getEmail(), p.getPhone(), p.getCity(),
+                p.getState(), p.getZip(), p.getLinkedinUrl(), p.getUsStatus(),
+                job.getResumeVersion(), job.getResumeName());
     }
 }

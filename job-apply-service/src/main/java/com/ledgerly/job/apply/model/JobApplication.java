@@ -8,6 +8,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.time.Instant;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 @Entity
 @Table(name = "job_applications")
 @Getter
@@ -51,6 +54,13 @@ public class JobApplication {
 
     @Enumerated(EnumType.STRING)
     private JobStatus status;
+
+    @Column(name = "approved_at")
+    private Instant approvedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "answer_packet", columnDefinition = "jsonb")
+    private String answerPacket;
 
     private Instant appliedAt;
 
