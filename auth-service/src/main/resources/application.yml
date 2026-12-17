@@ -1,8 +1,6 @@
 server:
   port: 8081
   forward-headers-strategy: framework
-  oauth:
-    providers-without-nonce: linkedin
 
 ledgerly:
   jwt:
@@ -18,6 +16,8 @@ eureka:
 
 app: 
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  oauth:
+    providers-without-nonce: linkedin
 
 management:
   endpoints:
