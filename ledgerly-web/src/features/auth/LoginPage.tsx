@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { login, loginErrorMessage } from '../../api/auth';
+import SocialButtons from '../../components/ui/SocialButtons';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -41,15 +42,8 @@ export default function LoginPage() {
             <h2>Welcome back</h2>
             <p className="muted">Sign in to your Ledgerly account.</p>
             {error && <div className="alert-error">{error}</div>}
-            <div className="flex flex-col gap-3">
-                <a href={`${import.meta.env.VITE_API_URL}/api/auth/oauth2/authorization/google`} className={SOCIAL_BTN}>
-                    <img src="/google.svg" alt="" className="h-5 w-5" />
-                    Continue with Google
-                </a>
-                <a href={`${import.meta.env.VITE_API_URL}/api/auth/oauth2/authorization/linkedin`} className={SOCIAL_BTN}>
-                    <img src="/linkedin.svg" alt="" className="h-5 w-5" />
-                    Continue with LinkedIn
-                </a>
+                <div className="flex flex-col gap-3">
+                    <SocialButtons />
                 </div>
 
                 <div className="my-4 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">

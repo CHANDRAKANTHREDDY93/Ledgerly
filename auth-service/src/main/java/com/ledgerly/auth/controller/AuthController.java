@@ -6,7 +6,9 @@ import io.jsonwebtoken.Claims;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
+import com.ledgerly.auth.config.SocialLoginSuccessHandler;
 import com.ledgerly.auth.dto.AuthResponse;
 import com.ledgerly.auth.dto.RegisterRequest;
 import com.ledgerly.auth.service.AuthService;
@@ -23,6 +25,7 @@ public class AuthController {
 	
 	private final AuthService authService;
 	private final JwtService jwtService;
+	private final SocialLoginSuccessHandler handler;
 
 	@PostMapping("/register")
 	@ResponseStatus(HttpStatus.CREATED)
@@ -45,5 +48,11 @@ public class AuthController {
 		Claims claims = jwtService.parse(auth.replace("Bearer ", ""));
 		return Map.of("userId", claims.getSubject(), "email", claims.get("email"));
 	}
+
+	@PostMapping("/api/auth/oauth/exchange")
+    public ResponseEntity<Object> exchange(@RequestParam String code) {
+        Object auth = handler.redeem(code);
+        return auth == null ? ResponseEntity.status(401).build() : ResponseEntity.ok(auth);
+    }
 	
 }
