@@ -6,10 +6,11 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
+import java.util.Locale;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 @Service
@@ -20,13 +21,12 @@ public class ResumeTextExtractor {
         "applications", "software", "java", "spring", "backend", "frontend",
         "engineer", "work", "team", "data", "services", "design", "testing");
 
-    public String extract(MultipartFile file) throws IOException {
-        String name = file.getOriginalFilename() == null
-            ? "" : file.getOriginalFilename().toLowerCase();
-        byte[] bytes = file.getBytes();
+
+    public String extract(byte[] bytes, String fileName) throws IOException {
+        String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
         if (name.endsWith(".pdf")) return extractPdf(bytes);
         if (name.endsWith(".docx")) return extractDocx(bytes);
-        return new String(bytes);
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
     private String extractPdf(byte[] bytes) throws IOException {

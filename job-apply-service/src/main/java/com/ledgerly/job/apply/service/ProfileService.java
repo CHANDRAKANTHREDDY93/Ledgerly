@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.security.MessageDigest;
@@ -20,6 +21,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
@@ -161,7 +163,11 @@ public class ProfileService {
             profile.setSkillsJson(mapper.writeValueAsString(parsed.skills()));
             profile.setEducationJson(mapper.writeValueAsString(parsed.educationLines()));
             profile.setExperienceJson(mapper.writeValueAsString(parsed.experienceLines()));
-            } catch (Exception ignored) { /* upload still succeeds */ }
+            } 
+            catch (Exception ignored) { 
+                log.warn("Resume parsing failed for user {}", userId, ignored);
+                /* upload still succeeds */
+            }
         }
         if (profile.getId() == null) {
             profile.setUserId(userId);
