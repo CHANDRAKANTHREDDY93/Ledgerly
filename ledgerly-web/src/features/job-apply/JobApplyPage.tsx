@@ -34,11 +34,6 @@ const statusColor: Record<string, string> = {
   OFFER: 'bg-green-100 text-green-700',
 }
 
-const PENDING_APPROVAL = 'bg-amber-100 text-amber-700';
-const APPROVED = 'bg-blue-100 text-blue-700';
-const REJECTED_BY_USER = 'bg-slate-100 text-slate-500';
-
-
 export default function JobApplyPage() {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
