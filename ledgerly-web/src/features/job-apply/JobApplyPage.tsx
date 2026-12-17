@@ -211,11 +211,6 @@ export default function JobApplyPage() {
                       <button className="rounded bg-green-400 px-2 py-1 text-xs text-white cursor-pointer" disabled>Approved</button>
                     </div>
                   )}
-                  {a.status === 'APPROVED' && (
-                    <div className="flex gap-2">
-                      <button className="rounded bg-green-400 px-2 py-1 text-xs text-white cursor-pointer" disabled>Approved</button>
-                    </div>
-                  )}
                 </td>
 
               </tr>
