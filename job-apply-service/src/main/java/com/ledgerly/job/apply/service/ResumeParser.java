@@ -39,7 +39,7 @@ public class ResumeParser {
         boolean hasCity = city.find();
         return new ParsedResume(
             name,
-            first(EMAIL, text), first(PHONE, text),
+            findEmail(text), findPhone(text),
             hasCity ? city.group(1) : null,
             hasCity ? city.group(2) : null,
             hasCity ? city.group(3) : null,
@@ -55,6 +55,25 @@ public class ResumeParser {
     private String first(Pattern p, String text) {
         Matcher m = p.matcher(text);
         return m.find() ? m.group() : null;
+    }
+
+    private String findEmail(String text) {
+        Matcher m = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
+            .matcher(text);
+        return m.find() ? m.group().toLowerCase() : null;
+    }
+
+    private String findPhone(String text) {
+        Matcher m = Pattern.compile(
+            "\\+\\d{1,3}[\\s.-]?(\\(\\d+\\)[\\s.-]?)?[\\d\\s.-]{6,14}\\d" +
+            "|(\\(\\d{3}\\)|\\d{3})[\\s.-]\\d{3}[\\s.-]\\d{4}")
+            .matcher(text);
+        while (m.find()) {
+            String digits = m.group().replaceAll("\\D", "");
+            if (digits.length() >= 10 && digits.length() <= 15)
+                return m.group().trim();
+        }
+        return null;
     }
 
     // Lines between a heading and the next known heading.
