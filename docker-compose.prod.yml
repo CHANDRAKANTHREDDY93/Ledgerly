@@ -180,6 +180,8 @@ services:
       dockerfile: Dockerfile.service
       args: { SERVICE: job-apply-service }
     container_name: ledgerly-jobs
+    env_file:
+      - .env
     environment:
       JAVA_TOOL_OPTIONS: -Xmx256m -Xms64m
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledgerly_jobs
