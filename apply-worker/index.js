@@ -36,15 +36,11 @@ async function run(job){
         const page = await browser.newPage();
         await page.goto(job.url,{waitUntil:'domcontentloaded',timeout:60000});
 
-        const applyBtn = page.getByRole(
-            'link', { name: / Apply for this job/i}
-        ).first();
-
-        if (await applyBtn.count()) {
-            await Promise.all([
-                page.waitForLoadState('domcontentloaded'),
-                applyBtn.click()
-            ]);
+        if (job.url.includes('lever.co') && !job.url.endsWith('/apply')) {
+            await page.goto(`${job.url.replace(/\/$/, '')}/apply`, {
+                waitUntil: 'domcontentloaded',
+                timeout: 60000
+            });
         }
 
         const a = typeof job.answer_packet==='string' ? 
