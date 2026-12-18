@@ -37,7 +37,7 @@ async function run(job){
         await page.goto(job.url,{waitUntil:'domcontentloaded',timeout:60000});
 
         const applyBtn = page.getByRole(
-            'link', { name: '/ Apply for this role?/i'}
+            'link', { name: / Apply for this job/i}
         ).first();
 
         if (await applyBtn.count()) {
