@@ -28,10 +28,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ProfileService {
 
-    private static final Set<String> US_STATUSES = Set.of(
-        "CITIZEN", "GREEN_CARD", "H1B", "H4_EAD",
-        "F1_OPT", "STEM_OPT", "DAY1_CPT", "TN", "OTHER");
-
     private final CandidateProfileRepository profileRepo;
     private final ResumeDocumentRepository resumeRepo;
     private final ResumeParser parser;
@@ -51,9 +47,10 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse save(Long userId, ProfileRequest r) {
-        if (r.usStatus() != null && !US_STATUSES.contains(r.usStatus()))
+        if (r.usStatus() != null && !r.usStatus().matches("[A-Z0-9_]{2,60}"))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "usStatus must be one of " + US_STATUSES);
+                "usStatus must be UPPER_SNAKE_CASE");
+
         CandidateProfile profile = profileRepo.findByUserId(userId)
             .orElseGet(CandidateProfile::new);
         if (profile.getId() == null) {
@@ -115,18 +112,24 @@ public class ProfileService {
     @Transactional
     public ProfileResponse uploadResume(Long userId, MultipartFile file,
                                         String usStatus, boolean replaceProfile) {
-        if (usStatus == null || !US_STATUSES.contains(usStatus))
+        if (usStatus == null || !usStatus.matches("[A-Z0-9_]{2,60}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "usStatus must be one of " + US_STATUSES);
+                "usStatus must be UPPER_SNAKE_CASE");
+        }
+
         if (file == null || file.isEmpty() || file.getSize() > 5 * 1024 * 1024)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+        
                 "Resume must be 1 byte to 5 MB");
         String name = file.getOriginalFilename() == null
             ? "resume" : file.getOriginalFilename();
+
         if (!name.toLowerCase().matches(".*\\.(pdf|docx)$"))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "PDF or DOCX only");
+
         byte[] bytes;
+
         try {
             bytes = file.getBytes();
         } catch (IOException e) {
@@ -134,16 +137,20 @@ public class ProfileService {
                 "Could not read uploaded file");
         }
         String sha;
+
         try {
             sha = HexFormat.of().formatHex(
                 MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (Exception e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }
+
         int nextVersion = resumeRepo
             .findFirstByUserIdOrderByVersionDesc(userId)
             .map(r -> r.getVersion() + 1).orElse(1);
+
         resumeRepo.clearCurrent(userId);
+
         ResumeDocument doc = ResumeDocument.builder()
             .userId(userId).version(nextVersion).originalName(name)
             .contentType(file.getContentType() == null
@@ -151,6 +158,7 @@ public class ProfileService {
             .sizeBytes(file.getSize()).sha256(sha).fileBytes(bytes)
             .current(true).createdAt(Instant.now())
             .build();
+    
         resumeRepo.save(doc);
 
         // Re-upload must NOT overwrite a confirmed profile.

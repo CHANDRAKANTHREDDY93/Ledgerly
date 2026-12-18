@@ -2,7 +2,10 @@ package com.ledgerly.job.apply.service;
 
 import com.ledgerly.job.apply.model.CandidateProfile;
 import com.ledgerly.job.apply.model.JobApplication;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.List;
@@ -81,7 +84,15 @@ public class GateService {
             }
         }
 
-        // 3. Sponsorship — only gates users who need sponsorship.
+        // 3. Salary — only when both sides state a number.
+        //    No salary posted = pass (flagged in reason).
+        if (profile.getMinSalary() != null && salaryMax != null
+                && salaryMax < profile.getMinSalary()) {
+            return GateResult.fail("Salary: posted max " + salaryMax
+                    + " below your minimum " + profile.getMinSalary());
+        }
+
+        // 4. Sponsorship — only gates users who need sponsorship.
         //    Citizens / GC / H-4 EAD / L-2 EAD pass regardless of JD wording.
         //    Silent JD passes (answer sponsorship honestly on the form).
         if (needsSponsorship(profile.getUsStatus()) && jdText != null) {
@@ -93,13 +104,7 @@ public class GateService {
             }
         }
 
-        // 4. Salary — only when both sides state a number.
-        //    No salary posted = pass (flagged in reason).
-        if (profile.getMinSalary() != null && salaryMax != null
-                && salaryMax < profile.getMinSalary()) {
-            return GateResult.fail("Salary: posted max " + salaryMax
-                    + " below your minimum " + profile.getMinSalary());
-        }
+        
 
         // 5. Stack fit — only when scored. Unscored passes to approval queue;
         //    auto-apply should require a score (enforce at submit time).
@@ -128,9 +133,12 @@ public class GateService {
      * gate (never silently skip a job on a guess).
      */
     static boolean needsSponsorship(String usStatus) {
-        if (usStatus == null) return false;
-        String s = usStatus.toUpperCase(Locale.ROOT).replace("-", "").replace(" ", "");
-        return s.contains("H1B") || s.contains("OPT") || s.contains("CPT")
-                || s.equals("TN") || s.contains("F1");
+    if (usStatus == null) return false;
+    String s = usStatus.toUpperCase(Locale.ROOT)
+            .replace("-", "")
+            .replace(" ", "");
+    return s.contains("H1B") || s.contains("OPT") || s.contains("CPT")
+            || s.equals("TN") || s.contains("F1")
+            || s.contains("SPONSOR");
     }
 }
