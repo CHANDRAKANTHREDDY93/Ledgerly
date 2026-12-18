@@ -227,11 +227,16 @@ services:
     restart: unless-stopped
   
   apply-worker:
-    build: ./apply-worker
+    build:
+      context: ./apply-worker
     environment:
       DATABASE_URL: postgresql://ledgerly:${DB_PASSWORD}@postgres:5432/ledgerly_jobs
+    container_name: apply-worker
     depends_on: [postgres]
+    networks: [ledgerly-net]
     restart: unless-stopped
+    volumes:
+      - apply-screenshots:/app/screenshots
 
   frontend:
     build:
