@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,6 +36,7 @@ public class ProfileService {
     private final ResumeDocumentRepository resumeRepo;
     private final ResumeParser parser;
     private final ResumeTextExtractor extractor;
+    private final LlmService llmService;
     private final JobApplicationRepository jobApplicationRepository;
     ObjectMapper mapper = new ObjectMapper();
 
@@ -156,18 +159,84 @@ public class ProfileService {
 
         if (!profile.isProfileConfirmed() || replaceProfile) {
         try {
-            var parsed = parser.parse(extractor.extract(bytes, name));
-            profile.setFullName(parsed.fullName()); profile.setEmail(parsed.email()); profile.setPhone(parsed.phone());
-            profile.setCity(parsed.city()); profile.setState(parsed.state()); profile.setZip(parsed.zip());
-            profile.setLinkedinUrl(parsed.linkedinUrl());
-            profile.setSkillsJson(mapper.writeValueAsString(parsed.skills()));
-            profile.setEducationJson(mapper.writeValueAsString(parsed.educationLines()));
-            profile.setExperienceJson(mapper.writeValueAsString(parsed.experienceLines()));
-            } 
-            catch (Exception ignored) { 
-                log.warn("Resume parsing failed for user {}", userId, ignored);
-                /* upload still succeeds */
+
+             String extractedText = extractor.extract(bytes, name);
+            var parsed = parser.parse(extractedText);
+
+            if (parsed.fullName() != null)
+                profile.setFullName(parsed.fullName());
+
+            if (parsed.city() != null)
+                profile.setCity(parsed.city());
+
+            if (parsed.email() != null)
+                profile.setEmail(parsed.email());
+
+            if (parsed.phone() != null)
+                profile.setPhone(parsed.phone());
+
+            if (parsed.linkedinUrl() != null)
+                profile.setLinkedinUrl(parsed.linkedinUrl());
+
+            if (parsed.state() != null)
+                profile.setState(parsed.state());
+
+            if (parsed.zip() != null)
+                profile.setZip(parsed.zip());
+
+            if (parsed.skills() != null && !parsed.skills().isEmpty())
+                profile.setSkillsJson(mapper.writeValueAsString(parsed.skills()));
+
+            if (parsed.educationLines() != null && !parsed.educationLines().isEmpty())
+                profile.setEducationJson(mapper.writeValueAsString(parsed.educationLines()));
+
+            if (parsed.experienceLines() != null && !parsed.experienceLines().isEmpty())
+                profile.setExperienceJson(mapper.writeValueAsString(parsed.experienceLines()));
+
+            JsonNode p = llmService.parseResume(extractedText);
+            if (hasText(p, "fullName"))
+                profile.setFullName(p.get("fullName").asText().trim());
+
+            if (hasText(p, "email"))
+                profile.setEmail(p.get("email").asText().trim());
+
+            if (hasText(p, "phone"))
+                profile.setPhone(p.get("phone").asText().trim());
+
+            if (hasText(p, "city"))
+                profile.setCity(p.get("city").asText().trim());
+            if (hasText(p, "state"))
+                profile.setState(p.get("state").asText().trim());
+
+            if (hasText(p, "zip"))
+                profile.setZip(p.get("zip").asText().trim());
+
+            if (hasText(p, "linkedin")) 
+                profile.setLinkedinUrl(p.get("linkedin").asText().trim());
+
+            JsonNode skills = p.path("skills");
+            if (skills.isArray() && !skills.isEmpty()) {
+                var arr = mapper.createArrayNode();
+                for (JsonNode s : skills) {
+                    String n = s.isTextual() ? s.asText().trim() : s.path("name").asText().trim();
+
+                    if (!n.isBlank()) 
+                        arr.addObject().put("name", n);
+                }
+                if (!arr.isEmpty()) profile.setSkillsJson(mapper.writeValueAsString(arr));
             }
+
+            if (p.path("experience").isArray() && !p.path("experience").isEmpty())
+                profile.setExperienceJson(p.path("experience").toString());
+
+            if (p.path("education").isArray() && !p.path("education").isEmpty())
+                profile.setEducationJson(p.path("education").toString());
+    
+        } catch (Exception e) {
+            // No key / API down / bad JSON: deterministic parse above stands.
+            System.out.println("LLM parse skipped: " + e.getMessage());
+        }
+            profile.setProfileConfirmed(false); // user reviews, then confirms
         }
         if (profile.getId() == null) {
             profile.setUserId(userId);
@@ -178,5 +247,9 @@ public class ProfileService {
         profile.setUpdatedAt(Instant.now());
         profileRepo.save(profile);
         return ProfileResponse.from(profile, doc);
+    }
+
+    private boolean hasText(JsonNode p, String field) {
+        return p.hasNonNull(field) && !p.get(field).asText().isBlank();
     }
 }

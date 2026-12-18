@@ -3,7 +3,6 @@ package com.ledgerly.job.apply.service;
 import com.ledgerly.job.apply.dto.AdzunaSearchResponse;
 
 import jakarta.transaction.Transactional;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;

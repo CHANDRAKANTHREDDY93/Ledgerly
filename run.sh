@@ -63,4 +63,6 @@ done
 
 echo "3/7 Eureka check: http://localhost:8761"
 echo "7/7 React web (5173) — Ctrl+C stops web only; ./run.sh stop stops all"
+(cd apply-worker && DATABASE_URL='postgresql://ledgerly:ledgerly_password@localhost:5433/ledgerly_jobs' nohup npm start > ../logs/apply-worker.log 2>&1 &)
 cd ledgerly-web && npm run dev
+

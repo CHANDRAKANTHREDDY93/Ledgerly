@@ -225,6 +225,14 @@ services:
     networks:
       - ledgerly-net
     restart: unless-stopped
+  
+  apply-worker:
+    build: ./apply-worker
+    environment:
+      DATABASE_URL: postgresql://ledgerly:${DB_PASSWORD}@postgres:5432/ledgerly_jobs
+    depends_on: [postgres]
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./ledgerly-web
@@ -244,3 +252,4 @@ volumes:
   caddy_data:
   caddy_config:
   postgres_data:
+  apply-screenshots: {}

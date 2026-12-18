@@ -3,19 +3,19 @@ package com.ledgerly.job.apply.service;
 import lombok.RequiredArgsConstructor;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import jakarta.transaction.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ledgerly.job.apply.model.JobStatus;
+import com.ledgerly.job.apply.model.ApplyJob;
 import com.ledgerly.job.apply.model.CandidateProfile;
 import com.ledgerly.job.apply.model.JobApplication;
 import com.ledgerly.job.apply.dto.JobApplicationRequest;
 import com.ledgerly.job.apply.dto.JobApplicationResponse;
-import com.ledgerly.job.apply.repository.JobApplicationRepository;
-import com.ledgerly.job.apply.repository.ResumeDocumentRepository;
-import com.ledgerly.job.apply.repository.CandidateProfileRepository;
+import com.ledgerly.job.apply.repository.*;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +24,7 @@ public class JobApplicationService {
     private final JobApplicationRepository repo;
     private final ResumeDocumentRepository resumeDocumentRepository;
     private final CandidateProfileRepository candidateProfileRepo;
+    private final ApplyJobRepository applyJobRepo;
     private final GateService gateService;
 
     public List<JobApplicationResponse> list(Long userId) {
@@ -94,6 +95,30 @@ public class JobApplicationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Not pending approval");
         job.setStatus(JobStatus.REJECTED_BY_USER);
         return JobApplicationResponse.from(repo.save(job));
+    }
+
+    @Transactional
+    public Map<String,Object> queueApply(Long userId,Long id){
+        var job = repo.findByIdAndUserId(id,userId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        if (job.getStatus()!=JobStatus.APPROVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Not approved");
+        }
+
+        if (applyJobRepo.existsByApplicationIdAndStatusIn(id,List.of("QUEUED","RUNNING"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Already queued");
+        }
+
+        var aj = applyJobRepo.save(ApplyJob.builder().applicationId(id).userId(userId).build());
+        job.setStatus(JobStatus.APPLY_QUEUED); repo.save(job);
+
+        return Map.of("id",aj.getId(),"applicationId",id,"status",aj.getStatus());
+    }
+
+    public Map<String,Object> getApplyJob(Long userId, Long id) {
+        var aj=applyJobRepo.findByIdAndUserId(id,userId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        return Map.of("id",aj.getId(),"applicationId",aj.getApplicationId(),"status",aj.getStatus());
     }
 
     private String answerPacket(CandidateProfile p, JobApplication job) {

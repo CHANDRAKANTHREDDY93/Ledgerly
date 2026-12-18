@@ -62,11 +62,19 @@ public class JobApplication {
     @Column(name = "answer_packet", columnDefinition = "jsonb")
     private String answerPacket;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition="jsonb")
+    private String tailoredJson;
+
+    private String jdText;
+
     private Instant appliedAt;
 
     private String notes;
     
     private Instant createdAt;
+
+    private Instant tailoredAt;
 
     @PrePersist
     public void prePersist() {
