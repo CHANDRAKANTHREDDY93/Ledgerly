@@ -110,4 +110,10 @@ public class JobController {
     public Map<String, Object> getAppliedJobs(@RequestHeader("X-User-Id") Long userId,  @PathVariable Long id) {
         return service.getApplyJob(userId, id);
     }
+
+    @PostMapping("/applications/{id}/form-answers")
+    public Object formAnswers(@RequestHeader("X-User-Id") Long userId,
+            @PathVariable Long id, @RequestBody String questions) {
+        return service.formAnswers(userId, id, questions);
+    }
 }

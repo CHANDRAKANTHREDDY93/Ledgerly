@@ -71,6 +71,27 @@ public class CandidateProfile {
     @Column(columnDefinition="jsonb")
     private String skillsJson;
 
+    @Column(name = "country", nullable = false)
+    private String country = "US";
+
+    @Column(name = "notice_period")
+    private String noticePeriod;
+
+    @Column(name = "accepted_locations", columnDefinition = "text")
+    private String acceptedLocations;
+
+    @Column(name="eeo_gender", columnDefinition = "text", length = 40)
+    private String eeoGender;
+
+    @Column(name="eeo_race", columnDefinition = "text", length = 60)
+    private String eeoRace;
+
+    @Column(name="eeo_veteran", columnDefinition = "text", length = 40)
+    private String eeoVeteran;
+
+    @Column(name="eeo_disability", columnDefinition = "text", length = 40)
+    private String eeoDisability;
+
     private Instant createdAt;
 
     private Instant updatedAt;

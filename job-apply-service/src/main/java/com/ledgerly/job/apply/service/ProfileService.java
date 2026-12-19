@@ -21,7 +21,6 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Set;
 
 @Slf4j
 @Service
@@ -47,9 +46,15 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse save(Long userId, ProfileRequest r) {
-        if (r.usStatus() != null && !r.usStatus().matches("[A-Z0-9_]{2,60}"))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "usStatus must be UPPER_SNAKE_CASE");
+        if (r.usStatus() != null && !r.usStatus().matches("[A-Z0-9_]{2,60}")) {
+               throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "usStatus must be UPPER_SNAKE_CASE");
+        }
+         
+        if  (r.country()  != null && !r.country().matches("[A-Z]{2}")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "country must be ISO-2 uppercase");
+        }
 
         CandidateProfile profile = profileRepo.findByUserId(userId)
             .orElseGet(CandidateProfile::new);
@@ -68,11 +73,42 @@ public class ProfileService {
         profile.setEducationJson(r.educationJson());
         profile.setExperienceJson(r.experienceJson());
         profile.setSkillsJson(r.skillsJson());
+
+        if (r.country() != null) {
+            profile.setCountry(r.country());
+        }
+
+        if (r.noticePeriod() != null) {
+            profile.setNoticePeriod(r.noticePeriod().trim());
+        }
+
+        if (r.acceptedLocations() != null) {
+            profile.setAcceptedLocations(r.acceptedLocations().trim());
+        }
+
+        if (r.eeoGender() != null) {
+            profile.setEeoGender(r.eeoGender().trim());
+        }
+
+        if (r.eeoRace() != null) {
+            profile.setEeoRace(r.eeoRace().trim());
+        }
+
+        if (r.eeoVeteran() != null) {
+            profile.setEeoVeteran(r.eeoVeteran().trim());
+        }
+
+        if (r.eeoDisability() != null) {
+            profile.setEeoDisability(r.eeoDisability().trim());
+        }
+
         profile.setProfileConfirmed(true);   // user checked it and hit Save
         profile.setUpdatedAt(Instant.now());
         profileRepo.save(profile);
+    
         ResumeDocument current = resumeRepo
             .findFirstByUserIdOrderByVersionDesc(userId).orElse(null);
+
         return ProfileResponse.from(profile, current);
     }
 

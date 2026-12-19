@@ -2,10 +2,7 @@ package com.ledgerly.job.apply.service;
 
 import com.ledgerly.job.apply.model.CandidateProfile;
 import com.ledgerly.job.apply.model.JobApplication;
-
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.List;
@@ -30,6 +27,62 @@ public class GateService {
             return new GateResult(false, "FAIL", reason);
         }
     }
+
+    public static String classifyCountry(String location) {
+        if (location == null || location.isBlank()) return null;
+        String s = location.toLowerCase(java.util.Locale.ROOT);
+        if (s.contains("vancouver, wa") || s.contains("toronto, oh")
+                || s.contains("london, ky")) return "US";
+        if (java.util.regex.Pattern.compile("\\bindia\\b").matcher(s).find()
+                || s.contains("hyderabad") || s.contains("bengaluru")
+                || s.contains("bangalore") || s.contains("pune")
+                || s.contains("chennai") || s.contains("mumbai")
+                || s.contains("gurgaon") || s.contains("gurugram")
+                || s.contains("noida") || s.contains("delhi")
+                || s.contains("kolkata") || s.contains("ahmedabad")
+                || s.contains("jaipur") || s.contains("kochi")
+                || s.contains("coimbatore") || s.contains("indore")
+                || s.contains("lucknow") || s.contains("bhubaneswar")
+                || s.contains("visakhapatnam") || s.contains("nagpur")
+                || s.contains("surat") || s.contains("vadodara")
+                || s.contains("thiruvananthapuram")) 
+
+                return "IN";
+            
+            if (s.contains("united kingdom") || s.endsWith(", uk")
+                || s.contains("london, uk")
+                || java.util.regex.Pattern.compile("\\buk\\b").matcher(s).find())
+
+            return "GB";
+        if (s.contains("canada") || s.contains("toronto")
+                || s.contains("vancouver") || s.contains("montreal")
+                || s.contains("ottawa") || s.contains("calgary")
+                || s.contains("edmonton") || s.contains("winnipeg")
+                || s.contains("halifax") || s.contains("waterloo, ontario"))
+
+            return "CA"; // no bare ", ca" rule: "San Jose, CA" is California
+        if (java.util.regex.Pattern.compile(
+                "\\b(united states|usa|u\\.s\\.a?\\.?|us)\\b").matcher(s).find()
+                || java.util.regex.Pattern.compile(
+                ",\\s*(al|ak|az|ar|ca|co|ct|de|dc|fl|ga|hi|id|il|in|ia|ks|ky|la|"
+            + "me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|"
+            + "sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy)\\b").matcher(s).find()
+                || java.util.regex.Pattern.compile(
+                "\\b(alabama|alaska|arizona|arkansas|california|colorado|"
+            + "connecticut|delaware|district of columbia|florida|hawaii|"
+            + "idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|"
+            + "maryland|massachusetts|michigan|minnesota|mississippi|missouri|"
+            + "montana|nebraska|nevada|new hampshire|new jersey|new mexico|"
+            + "new york|north carolina|north dakota|ohio|oklahoma|oregon|"
+            + "pennsylvania|rhode island|south carolina|south dakota|tennessee|"
+            + "texas|utah|vermont|virginia|washington|west virginia|wisconsin|"
+            + "wyoming)\\b").matcher(s).find()
+            || s.contains("remote - us") || s.contains("us remote")
+            || s.contains("remote (us"))
+             
+            return "US";
+            return null; // bare "Remote", bare city, anything else — never guess
+}
 
     // JD phrases that mean "we will not sponsor" — fail only if the user
     // actually needs sponsorship (see needsSponsorship).
@@ -65,11 +118,19 @@ public class GateService {
                                String jdText,
                                Integer salaryMax,
                                Integer matchScore,
-                               boolean alreadyApplied) {
+                               boolean alreadyApplied,
+                               String location) {
 
         // 1. Duplicate
         if (alreadyApplied) {
             return GateResult.fail("Duplicate: already applied to this company + title");
+        }
+
+        String jobCountry = classifyCountry(location);
+        String profileCountry = profile.getCountry() == null ? "US" : profile.getCountry().toUpperCase(java.util.Locale.ROOT);
+        if (jobCountry != null && !jobCountry.equals(profileCountry)) {
+            return GateResult.fail("Location: " + location + " (" + jobCountry
+                + ") outside profile country " + profileCountry);
         }
 
         // 2. Blocklist (comma or newline separated, case-insensitive)
@@ -103,8 +164,6 @@ public class GateService {
                 }
             }
         }
-
-        
 
         // 5. Stack fit — only when scored. Unscored passes to approval queue;
         //    auto-apply should require a score (enforce at submit time).

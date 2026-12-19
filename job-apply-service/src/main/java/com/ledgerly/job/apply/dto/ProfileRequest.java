@@ -11,5 +11,12 @@ public record ProfileRequest(
     String usStatus,
     String educationJson,
     String experienceJson,
-    String skillsJson
+    String skillsJson,
+    String country,
+    String noticePeriod,
+    String acceptedLocations,
+    String eeoGender,
+    String eeoRace,
+    String eeoVeteran,
+    String eeoDisability
 ){}

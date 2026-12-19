@@ -75,6 +75,16 @@ public class LlmService {
         return completeJson(parseModel, prompt, 700);
     }
 
+    public JsonNode formAnswers(String candidateFacts, String questions)
+        throws Exception {
+        String prompt = promptLoader.load("form-answers", Map.of(
+            "candidateFacts", candidateFacts,
+            "savedAnswers", "{}",
+            "questions", questions));
+        
+        return completeJson(parseModel, prompt, 2000);
+    }
+
     private JsonNode completeJson(String model, String prompt, int maxTokens) throws Exception {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("ANTHROPIC_API_KEY not set");

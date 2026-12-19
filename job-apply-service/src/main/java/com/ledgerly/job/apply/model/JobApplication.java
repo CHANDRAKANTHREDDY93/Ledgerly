@@ -66,6 +66,12 @@ public class JobApplication {
     @Column(columnDefinition="jsonb")
     private String tailoredJson;
 
+    @Column(name = "location", length = 255)
+    private String location;
+
+    @Column(name = "job_country", length = 2)
+    private String jobCountry;
+
     private String jdText;
 
     private Instant appliedAt;

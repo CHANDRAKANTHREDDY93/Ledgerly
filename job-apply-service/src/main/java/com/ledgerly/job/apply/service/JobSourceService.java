@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +35,7 @@ public class JobSourceService {
         int skippedDuplicate,
         int gateFailed
     ) {}
-    public record RawJob(String company, String title, String url, String jdText, String source) {}
+    public record RawJob(String company, String title, String url, String jdText, String location, String source) {}
 
     @Transactional
     public FetchResult fetchGreenhouse(Long userId, List<String> boardTokens) {
@@ -46,9 +45,12 @@ public class JobSourceService {
                 String url = "https://boards-api.greenhouse.io/v1/boards/" + token + "/jobs?content=true";
                 JsonNode root = mapper.readTree(http.getForObject(url, String.class));
                 for (JsonNode j : root.path("jobs")) {
-                    jobs.add(new RawJob(token, j.path("title").asText(),
-                            j.path("absolute_url").asText(),
-                            stripHtml(j.path("content").asText()), "GREENHOUSE"));
+                   jobs.add(new RawJob(token,
+                        j.path("title").asText(),
+                        j.path("absolute_url").asText(),
+                        stripHtml(j.path("content").asText()),
+                        j.path("location").path("name").asText(), "GREENHOUSE"
+                    ));
                 }
             } catch (Exception ignored) { /* one bad board must not kill the sweep */ }
         }
@@ -63,11 +65,13 @@ public class JobSourceService {
                 String url = "https://api.lever.co/v0/postings/" + slug + "?mode=json";
                 JsonNode root = mapper.readTree(http.getForObject(url, String.class));
                 for (JsonNode j : root) {
-                    jobs.add(new RawJob(slug, j.path("text").asText(),
-                            j.path("hostedUrl").asText(),
-                            stripHtml(j.path("description").asText() + " " + leverLists(j)),
-                            "LEVER"
-                        ));
+                       jobs.add(new RawJob(slug,
+                        j.path("text").asText(),
+                        j.path("hostedUrl").asText(),
+                        stripHtml(j.path("description").asText()) + " " + leverLists(j),
+                        j.path("categories").path("location").asText(),
+                        "LEVER")
+                    );
                 }
             } catch (Exception ignored) { }
         }
@@ -87,16 +91,20 @@ public class JobSourceService {
         var profile = profileRepo.findByUserId(userId).orElse(null);
         int saved = 0, dup = 0, gateFailed = 0;
         for (RawJob j : jobs) {
-            if (j.title() == null || j.title().isBlank()) continue;
+            if (j.title() == null || j.title().isBlank()) 
+                continue;
             boolean exists = repo.existsByUserIdAndCompanyIgnoreCaseAndTitleIgnoreCase(
                     userId, j.company(), j.title());
-            if (exists) { dup++; continue; }
+
+            if (exists) { 
+                dup++; continue; 
+            }
 
             Integer score = null;
             try {
                 score = matchService.match(userId,
                         new MatchRequest(j.company(), j.title(), j.jdText())).score();
-            } catch (Exception ignored) { 
+            } catch (Exception ignored) {
 
             }
             var doc = resumeDocRepo.findByUserIdAndCurrentTrue(userId).orElse(null);
@@ -107,10 +115,12 @@ public class JobSourceService {
                     .resumeDocumentId(doc != null ? doc.getId() : null)
                     .resumeVersion(doc != null ? doc.getVersion() : null)
                     .resumeName(doc != null ? doc.getOriginalName() : null)
+                    .location(j.location())
+                    .jobCountry(GateService.classifyCountry(j.location()))
                     .build();
 
             if (profile != null) {
-                var result = gateService.evaluate(profile, j.company(), j.jdText(), null, score, false);
+                var result = gateService.evaluate(profile, j.company(), j.jdText(), null, score, false, j.location());
                 gateService.applyTo(app, result, score);
                 if (!result.pass()) { 
                     gateFailed++; 
@@ -130,7 +140,9 @@ public class JobSourceService {
     }
 
     private String stripHtml(String html) {
-        if (html == null) return "";
+        if (html == null) 
+            return "";
+
         return html.replaceAll("<[^>]+>", " ")
                    .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
                    .replaceAll("\\s+", " ").trim();

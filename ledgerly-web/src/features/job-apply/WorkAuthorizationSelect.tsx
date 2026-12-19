@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import api from '../../api/client';
-
-// Place this file beside FetchJobsCard.tsx so '../../api/client' resolves
-// the same way it does there.
-//
-// Country order: what the user picked last (localStorage) -> browser
-// locale region (en-GB -> GB) -> US. There is no IP detection, so a UK
-// user on an en-US browser picks United Kingdom once and it sticks.
-// Changing country clears the status, so a US H1B value can never be
-// saved against the UK list.
+import client from '../../api/client';
+import { useThemeStore } from '../../store/themeStore';
 
 export interface WorkAuthOption {
   value: string;
@@ -30,8 +22,7 @@ const COUNTRIES: Array<[string, string]> = [
   ['CA', 'Canada'],
 ];
 
-// Same lists as the backend static map. Used only if the API call fails,
-// so the dropdown is never empty.
+// Same lists as the backend static map. API-down fallback only.
 const FALLBACK: Record<string, WorkAuthOption[]> = {
   US: [
     { value: 'CITIZEN', label: 'US Citizen', needsSponsorship: false },
@@ -94,81 +85,95 @@ function detectCountry(): string {
 interface Props {
   value: string;
   onChange: (value: string, option: WorkAuthOption | undefined, country: string) => void;
+  /** Controlled country (profile card). Omit for uncontrolled/detected mode. */
+  country?: string;
+  onCountryChange?: (country: string) => void;
 }
 
-export default function WorkAuthorizationSelect({ value, onChange }: Props) {
-  const [country, setCountry] = useState<string>(detectCountry);
-
-  const { data, isError } = useQuery<WorkAuthResponse>({
+export default function WorkAuthorizationSelect({
+  value,
+  onChange,
+  country: controlledCountry,
+  onCountryChange,
+}: Props) {
+  const [detectedCountry, setDetectedCountry] = useState<string>(detectCountry);
+  const country = controlledCountry ?? detectedCountry;
+  const isDark = useThemeStore((s) => s.theme === 'dark');
+  const { data, isError, isLoading } = useQuery<WorkAuthResponse>({
     queryKey: ['work-auth', country],
     queryFn: async () =>
-      (await api.get<WorkAuthResponse>('/api/jobs/work-authorization', {
+      (await client.get<WorkAuthResponse>('/api/jobs/work-authorization', {
         params: { country },
       })).data,
     staleTime: 24 * 60 * 60 * 1000,
     retry: 1,
   });
 
-  const options =
-    data?.options && data.options.length > 0
-      ? data.options
-      : (FALLBACK[country] ?? GENERIC);
+  const apiOptions = data?.options && data.options.length > 0 ? data.options : null;
+  // Fallback only when the API is down/empty — while loading, show a
+  // disabled "Loading…" select instead of silently using static options.
+  const options = apiOptions ?? (isLoading ? [] : (FALLBACK[country] ?? GENERIC));
+  const usingFallback = !apiOptions && !isLoading;
 
   const countryOptions = COUNTRIES.some(([code]) => code === country)
     ? COUNTRIES
     : [...COUNTRIES, [country, country] as [string, string]];
 
   const selectClass =
-    'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100';
+  'h-11 w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none [color-scheme:light] focus:border-blue-500 focus:ring-[3px] focus:ring-blue-500/30 disabled:cursor-wait disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:[color-scheme:dark]';
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <select
-        aria-label="Country"
-        value={country}
-        onChange={(e) => {
-          const next = e.target.value;
-          setCountry(next);
-          localStorage.setItem('ledgerly-country', next);
-          onChange('', undefined, next);
-        }}
-        className={selectClass}
-      >
-        {countryOptions.map(([code, label]) => (
-          <option key={code} value={code}>
-            {label}
-          </option>
-        ))}
-      </select>
+      <div className={isDark ? 'dark' : ''}>
+        <div className="grid gap-3 sm:grid-cols-2">
+        <select
+          aria-label="Country"
+          value={country}
+          onChange={(e) => {
+            const next = e.target.value;
+            if (controlledCountry === undefined) setDetectedCountry(next);
+            localStorage.setItem('ledgerly-country', next);
+            onCountryChange?.(next);
+            onChange('', undefined, next);
+          }}
+          className={selectClass}
+        >
+          {countryOptions.map(([code, label]) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </select>
 
-      <select
-        aria-label="Work authorization status"
-        value={value}
-        onChange={(e) =>
-          onChange(
-            e.target.value,
-            options.find((o) => o.value === e.target.value),
-            country,
-          )
-        }
-        className={selectClass}
-      >
-        <option value="">Select your status</option>
-        {value && !options.some((o) => o.value === value) && (
-          <option value={value}>{value}</option>
-        )}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+        <select
+          aria-label="Work authorization status"
+          value={value}
+          disabled={isLoading}
+          onChange={(e) =>
+            onChange(
+              e.target.value,
+              options.find((o) => o.value === e.target.value),
+              country,
+            )
+          }
+          className={selectClass}
+        >
+          <option value="">{isLoading ? 'Loading…' : 'Select your status'}</option>
+          {value && !options.some((o) => o.value === value) && (
+            <option value={value}>{value}</option>
+          )}
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
 
-      {isError && (
-        <span className="self-center text-xs text-slate-500 dark:text-slate-400">
-          Showing standard options
+      {usingFallback && (
+        <span role="status" className="text-xs text-slate-500 sm:col-span-2 dark:text-slate-400">
+          Showing standard options{isError ? ' (could not reach server)' : ''}
         </span>
       )}
-    </div>
+        </div>
+      </div>
   );
 }

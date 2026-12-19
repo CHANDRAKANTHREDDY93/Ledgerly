@@ -45,6 +45,7 @@ public class AdzunaService {
                 r.title(),
                 r.redirectUrl(),
                 r.description() != null ? r.description() : "",
+                country + " " + (location != null ? location : ""),
                 "ADZUNA"))
             .toList();
         return jobSourceService.saveAll(userId, jobs);

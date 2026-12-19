@@ -42,6 +42,8 @@ export default function JobApplyPage() {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [showCalendar, setShowCalendar] = useState(false);
+  const [showPreferences, setShowPreferences] = useState(false);
+  const [showMatchCard, setShowMatchCard] = useState(false);
 
   const apps = useQuery({
     queryKey: ['job-applications'],
@@ -115,12 +117,21 @@ export default function JobApplyPage() {
           <Plus size={18} />Add application</button>
       </div>
       <ResumeUploadCard />
-      <ProfileSettingsCard />
-      <FetchJobsCard />
-      <MatchCard />
-      <button onClick={() => setShowCalendar(!showCalendar)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium mb-4" >
-        {showCalendar ? 'Hide calendar' : 'Show calendar'}
+       <button onClick={() => setShowPreferences(!showPreferences)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium mb-4" >
+        {showPreferences ? 'Hide Preferences' : 'Show Preferences'}
       </button>
+      {showPreferences && <ProfileSettingsCard  />}
+      <FetchJobsCard />
+       <div className='flex justify-between'>
+            <button onClick={() => setShowMatchCard(!showMatchCard)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium mb-4" >
+              {showMatchCard ? 'Hide Job Desription' : 'Show Job Description'}
+            </button>
+            <button onClick={() => setShowCalendar(!showCalendar)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium mb-4" >
+            {showCalendar ? 'Hide calendar' : 'Show calendar'}
+          </button>
+       </div>
+      {showMatchCard && <MatchCard />}
+     
       {showCalendar && <ApplicationCalendar />}
 
       <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">

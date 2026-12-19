@@ -26,6 +26,7 @@ public class JobApplicationService {
     private final CandidateProfileRepository candidateProfileRepo;
     private final ApplyJobRepository applyJobRepo;
     private final GateService gateService;
+    private final LlmService llmService;
 
     public List<JobApplicationResponse> list(Long userId) {
         return repo.findByUserIdOrderByCreatedAtDesc(userId)
@@ -54,7 +55,7 @@ public class JobApplicationService {
 
         var profile = candidateProfileRepo.findByUserId(userId).orElse(null);
         if (profile != null) {
-            var result = gateService.evaluate(profile, req.company(), null, null, null, false);
+            var result = gateService.evaluate(profile, req.company(), null, null, null, false, null);
             gateService.applyTo(app, result, null);
         }
         JobApplication saved = repo.save(app);
@@ -121,12 +122,50 @@ public class JobApplicationService {
         return Map.of("id",aj.getId(),"applicationId",aj.getApplicationId(),"status",aj.getStatus());
     }
 
+    public Object formAnswers(Long userId, Long id, String questions) {
+        JobApplication job = repo.findByIdAndUserId(id, userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        try {
+            return llmService.formAnswers(
+                job.getAnswerPacket() == null ? "{}" : job.getAnswerPacket(),
+                questions);
+        } catch (Exception e) {
+            System.out.println("Error Log = " + e);
+            e.printStackTrace();
+            return java.util.List.of();
+        }
+    }
+
     private String answerPacket(CandidateProfile p, JobApplication job) {
-        if (p == null) return "{}";
-        return """
-            {"fullName":"%s","email":"%s","phone":"%s","city":"%s","state":"%s","zip":"%s","linkedinUrl":"%s","usStatus":"%s","resumeVersion":%s,"resumeName":"%s"}
-            """.formatted(p.getFullName(), p.getEmail(), p.getPhone(), p.getCity(),
-                p.getState(), p.getZip(), p.getLinkedinUrl(), p.getUsStatus(),
-                job.getResumeVersion(), job.getResumeName());
+        if (p == null) 
+            return "{}";
+
+        var packet = new java.util.LinkedHashMap<String, Object>();
+        packet.put("fullName", p.getFullName());
+        packet.put("email", p.getEmail());
+        packet.put("phone", p.getPhone());
+        packet.put("city", p.getCity());
+        packet.put("state", p.getState());
+        packet.put("zip", p.getZip());
+        packet.put("linkedinUrl", p.getLinkedinUrl());
+        packet.put("usStatus", p.getUsStatus());
+        packet.put("country", p.getCountry());
+        packet.put("noticePeriod", p.getNoticePeriod());
+        packet.put("acceptedLocations", p.getAcceptedLocations());
+        packet.put("skillsJson", p.getSkillsJson());
+        packet.put("experienceJson", p.getExperienceJson());
+        packet.put("resumeVersion", job.getResumeVersion());
+        packet.put("resumeName", job.getResumeName());
+        packet.put("eeoGender", p.getEeoGender());
+        packet.put("eeoRace", p.getEeoRace());
+        packet.put("eeoDisability", p.getEeoDisability());
+        packet.put("eeoVeteran", p.getEeoVeteran());
+
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper()
+                .writeValueAsString(packet);
+        } catch (Exception e) {
+            return "{}";
+        }
     }
 }

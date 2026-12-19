@@ -38,6 +38,7 @@ client.interceptors.response.use(
       original._retry ||
       original.url?.includes('/auth/login')
     ) {
+      forceLogout();
       throw error;
     }
     original._retry = true;
